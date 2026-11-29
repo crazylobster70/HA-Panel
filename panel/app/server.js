@@ -115,19 +115,24 @@ async function loadRegistry() {
     const devArea = {}, devInfo = {};
     (devices || []).forEach(d => { if (d.area_id) devArea[d.id] = d.area_id; devInfo[d.id] = { n: d.name_by_user || d.name || '', m: d.model || '' }; });
     const ent = {}, skip = {}, dev = {}, bdev = {}, bdevs = {};
+    const devTS = {}; // urządzenie → device_tracker./sensor. (telefony osób)
     const devEnts = {}; // urządzenie → encje light./sensor. (pobór prądu i energia świateł)
     ((ents && ents.entities) || []).forEach(e => {
       const a = e.ai || (e.di && devArea[e.di]);
       if (a) ent[e.ei] = a;
       if (e.ec != null || e.hb) skip[e.ei] = 1;
       if (e.di && /^camera\./.test(e.ei)) dev[e.ei] = e.di;
+      if (e.di && /^(device_tracker|sensor)\./.test(e.ei)) (devTS[e.di] = devTS[e.di] || []).push(e.ei);
       if (e.di && /^(light|sensor)\./.test(e.ei)) (devEnts[e.di] = devEnts[e.di] || []).push(e.ei);
       // urządzenia z baterią (ekran Baterie): encja → urządzenie, żeby pokazać jedno urządzenie raz
       if (e.di && /^(sensor|binary_sensor|device_tracker)\./.test(e.ei) && (/^device_tracker\./.test(e.ei) || /batter|bateri|charg|ladowa|akumul|_device$|state_of_charge|soc$|_level$/.test(e.ei))) { bdev[e.ei] = e.di; if (devInfo[e.di]) bdevs[e.di] = devInfo[e.di]; }
     });
     const lsens = {}; // światło → czujniki z jego urządzenia (tylko gdy urządzenie ma jedno światło)
     Object.keys(devEnts).forEach(d => { const L = devEnts[d].filter(x => /^light\./.test(x)), Sn = devEnts[d].filter(x => /^sensor\./.test(x)); if (L.length === 1 && Sn.length) lsens[L[0]] = Sn; });
-    reg = { name: (cfg && cfg.location_name) || '', areas: (areas || []).map(a => ({ id: a.area_id, name: a.name, icon: a.icon || '' })), ent, skip, dev, bdev, bdevs, lsens };
+    // telefon osoby: device_tracker → czujniki tego samego urządzenia (bateria, adres), niezależnie od nazw encji
+    const tsens = {};
+    Object.keys(devTS).forEach(k => { const L = devTS[k], T = L.filter(x => /^device_tracker\./.test(x)), Sn = L.filter(x => /^sensor\./.test(x)); T.forEach(t => { if (Sn.length) tsens[t] = Sn; }); });
+    reg = { name: (cfg && cfg.location_name) || '', areas: (areas || []).map(a => ({ id: a.area_id, name: a.name, icon: a.icon || '' })), ent, skip, dev, bdev, bdevs, lsens, tsens };
     log('Rejestr: pomieszczenia', reg.areas.length, 'encje z pomieszczeniem', Object.keys(ent).length);
     broadcast('registry', 1);
   } catch (e) { log('Nie mogę wczytać rejestru:', e.message); }

@@ -9,6 +9,10 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 
 ## Polski
 
+### 1.0.14 – 29.11.2026
+**Poprawki**
+- Kafel osoby: bateria telefonu, stan ładowania i adres są szukane w urządzeniu telefonu, a nie po nazwie encji. Działa to dla każdego telefonu, także gdy nazwy czujników różnią się od nazwy trackera (np. iPhone). W okienku osoby widać też, czy telefon się ładuje.
+
 ### 1.0.13 – 29.11.2026
 **Nowe**
 - Włączone światła z pomiarem prądu (np. Shelly) pokazują na kafelku pobór w watach i zużycie w tym miesiącu, na ekranie Światła i w pomieszczeniach na ekranie Dom.
@@ -115,6 +119,10 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 ---
 
 ## English
+
+### 1.0.14 – 2026-11-29
+**Fixed**
+- Person tile: phone battery, charging state and address are now found on the phone's device instead of by entity name. This works for every phone, including when the sensor names differ from the tracker name (e.g. iPhone). The person pop-up also shows whether the phone is charging.
 
 ### 1.0.13 – 2026-11-29
 **Added**

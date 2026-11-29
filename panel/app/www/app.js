@@ -323,10 +323,32 @@
     if (v === 'not_home') return { t: 'Poza domem', col: '#ff9f0a' };
     return { t: v, col: '#0a84ff' };
   }
+  // czujniki telefonu osoby (bateria, stan ładowania, adres) – z urządzenia trackera, więc działa przy dowolnych nazwach encji
+  function phoneSens(c) {
+    var tr = attr(c.entity, 'source'); if (!tr) return [];
+    var r = window.PANEL && PANEL.reg ? PANEL.reg() : null, l = r && r.tsens && r.tsens[tr];
+    if (l && l.length) return l;
+    var dev = tr.split('.')[1];
+    return Object.keys(S).filter(function (k) { return k.indexOf('sensor.' + dev + '_') === 0; });
+  }
+  function phone(c) {
+    var l = phoneSens(c), o = { geo: null, bat: null, st: null };
+    l.forEach(function (k) {
+      if (!o.geo && /_geocoded_location$/.test(k)) o.geo = k;
+      else if (!o.bat && attr(k, 'device_class') === 'battery' && /battery_level$|_battery$/.test(k)) o.bat = k;
+      else if (!o.st && /_battery_state$/.test(k)) o.st = k;
+    });
+    return o;
+  }
   function personAddr(c) {
     if (c.address) return stv(c.address);
-    var tr = attr(c.entity, 'source'), dev = tr ? tr.split('.')[1] : '', geo = dev && Object.keys(S).filter(function (k) { return k === 'sensor.' + dev + '_geocoded_location'; })[0];
-    return geo ? stv(geo) : null;
+    var g = phone(c).geo;
+    return g && S[g] ? stv(g) : null;
+  }
+  function phoneBat(c) {
+    var p = phone(c); if (!p.bat || !S[p.bat] || bad(stv(p.bat))) return null;
+    var st = p.st ? String(stv(p.st) || '').toLowerCase() : '';
+    return stv(p.bat) + '%' + (st === 'full' ? ' · naładowany' : /^charging$|^ładuje/.test(st) ? ' · ładuje się' : '');
   }
   function since(e) {
     var s = S[e]; if (!s || !s.last_changed) return '';
@@ -338,7 +360,7 @@
   }
   T.person = {
     std: true,
-    deps: function (c) { var tr = attr(c.entity, 'source'), dev = tr ? tr.split('.')[1] : ''; return [c.entity, c.address, tr, dev ? 'sensor.' + dev + '_geocoded_location' : null]; },
+    deps: function (c) { var p = phone(c); return [c.entity, c.address, attr(c.entity, 'source'), p.geo, p.bat, p.st]; },
     render: function (c) {
       var z = personZone(c.entity), pic = attr(c.entity, 'entity_picture'), addr = personAddr(c), v = stv(c.entity);
       var nm = c.name || String(attr(c.entity, 'friendly_name') || '').split(' ')[0];
@@ -353,12 +375,12 @@
     tap: function (c) {
       openPop(function () {
         var z = personZone(c.entity), addr = personAddr(c), tr = attr(c.entity, 'source');
-        var bat = tr && Object.keys(S).filter(function (k) { return k.indexOf('sensor.' + tr.split('.')[1]) === 0 && attr(k, 'device_class') === 'battery'; })[0];
+        var bat = phoneBat(c);
         return '<h2 translate="no">' + esc(attr(c.entity, 'friendly_name') || c.name) + '<button class="x" data-close>×</button></h2>' +
           '<div class="lrow"><span>Gdzie</span><b translate="no">' + esc(z.t) + '</b></div>' +
           (addr && !bad(addr) ? '<div class="lrow"><span>Adres</span><b translate="no" style="text-align:right;max-width:70%">' + esc(addr) + '</b></div>' : '') +
           '<div class="lrow"><span>Zmiana</span><b>' + esc(since(c.entity).replace(/^od /, '')) + '</b></div>' +
-          (bat ? '<div class="lrow"><span>Bateria telefonu</span><b>' + esc(stv(bat)) + '%</b></div>' : '');
+          (bat ? '<div class="lrow"><span>Bateria telefonu</span><b>' + esc(bat) + '</b></div>' : '');
       });
     }
   };
@@ -1577,7 +1599,7 @@
   var BGN = { turkus: 'Turkus', pomarancz: 'Pomarańcz', niebo: 'Niebo', fiolet: 'Fiolet', zielen: 'Zieleń', grafit: 'Grafit', noc: 'Noc' };
 
   // ---------- Ustawienia (0.6): dwie kolumny jak w Rehome ----------
-  var VERSION = '1.0.13';
+  var VERSION = '1.0.14';
   var SET = { cat: 'ha', q: '' };
   var SET_CATS = [
     [['ha', 'Home Assistant', '#ff9f0a', 'home']],
