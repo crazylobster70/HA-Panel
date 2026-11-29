@@ -1365,3 +1365,6 @@ body.narrow::before{content:"";position:fixed;inset:0;z-index:-1;background:inhe
 
 /* 1.0.12: wyższe ekrany (iPad) – kafle o proporcjach jak na 16:10, wyśrodkowane w pionie */
 body:not(.narrow) .grid:not(.faceview):not(.scroll){height:var(--gh,var(--vh,100vh));margin-top:var(--gtop,0px)}
+
+/* pobór prądu i zużycie w miesiącu na włączonych światłach */
+.pill .pt small.pwr,.pill.on .pt small.pwr{display:block;font-size:14px;font-weight:600;opacity:1;color:#b34700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}

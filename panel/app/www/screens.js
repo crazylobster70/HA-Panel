@@ -236,7 +236,7 @@
   SCREENS.home = function (arg) {
     var rooms = roomList(), filter = arg && arg.room, html = '';
     var th = firstTile('thermostat'), clim = th && th.entity || P.ids().filter(function (e) { return e.indexOf('climate.') === 0; })[0];
-    var lightsOn = P.ids().filter(function (e) { return e.indexOf('light.') === 0 && stv(e) === 'on' && !REG.skip[e] && !NOISE.test(e); }).length;
+    var lightsOn = lightsOnList().length;
     var al = firstTile('alarm'), ale = al && al.entity;
     var opens = contactEnts().filter(function (e) { return isOpen(e); }).length;
     if (clim) use(clim); if (ale) use(ale);
@@ -264,13 +264,16 @@
       var sc = P.ids().filter(function (e) { return (e.indexOf('scene.') === 0 || e.indexOf('script.') === 0) && !REG.ent[e] && !REG.skip[e]; }).map(function (e) { return info(e); }).sort(byName);
       if (sc.length) html += section('Sceny', '<div class="pills scenes">' + sc.map(function (o) { return pill(o); }).join('') + '</div>');
     }
+    // pobór prądu i zużycie w miesiącu także na kafelkach świateł w pomieszczeniach
+    var lens = []; rooms.forEach(function (r) { r.ents.forEach(function (o) { if (o.dom === 'light') { var x = lightEnergy(o.e); if (x) lens.push(x); } }); });
+    monthStats(lens);
     rooms.forEach(function (r) {
       if (filter && r.id !== filter) return;
       var ed = RE === r.id;
       var tools = ed ? '<span class="rtools"><button class="rbtn" data-ract="add" data-r="' + r.id + '">＋ Dodaj</button><button class="rbtn" data-ract="reset" data-r="' + r.id + '">Przywróć</button><button class="rbtn blue" data-ract="done">Gotowe</button></span>'
         : '<span class="rtools"><button class="rbtn ghost" data-ract="edit" data-r="' + r.id + '">Edytuj</button></span>';
       html += section('<span data-room="' + r.id + '" translate="no">' + esc(r.name) + '<i class="chev">' + (filter ? '⌄' : '›') + '</i></span>' + tools,
-        '<div class="pills' + (ed ? ' redit' : '') + '" data-rroom="' + r.id + '">' + r.ents.map(function (o) { return pill(o, null, ed); }).join('') +
+        '<div class="pills' + (ed ? ' redit' : '') + '" data-rroom="' + r.id + '">' + r.ents.map(function (o) { return ed ? pill(o, null, ed) : lpill(o); }).join('') +
         (ed ? '<div class="pill addp" data-ract="add" data-r="' + r.id + '"><i class="pi">' + svg('plus') + '</i><div class="pt"><b>Dodaj urządzenie</b><small>z całego domu</small></div></div>' : '') + '</div>', ' id="room-' + r.id + '"');
     });
     if (!rooms.length) html += '<div class="empty2">' + (REG.areas.length ? 'Brak urządzeń przypisanych do pomieszczeń.' : 'Wczytuję pomieszczenia z Home Assistant…') + '</div>';
@@ -278,19 +281,76 @@
   };
 
   // ---------- Światła ----------
-  function lightGroups() {
-    var t = firstTile('lights'), groups = {}, order = [], add = function (room, e) { if (!groups[room]) { groups[room] = []; order.push(room); } groups[room].push(e); };
-    var ign = (t && t.ignore) || [];
-    if (t && t.lights && Object.keys(t.lights).length) {
-      Object.keys(t.lights).forEach(function (e) { if (P.st(e)) add(t.lights[e], e); });
-      // światła spoza mapy kafla, ale przypisane do pomieszczeń – na koniec
-      P.ids().forEach(function (e) { if (e.indexOf('light.') === 0 && !t.lights[e] && ign.indexOf(e) < 0 && !REG.skip[e] && !NOISE.test(e) && REG.ent[e] && !/_main$/.test(e)) add(areaName(REG.ent[e]) || 'Inne', e); });
-    } else {
-      REG.areas.forEach(function (a) { P.ids().forEach(function (e) { if (e.indexOf('light.') === 0 && REG.ent[e] === a.id && !REG.skip[e] && !NOISE.test(e)) add(a.name, e); }); });
-      P.ids().forEach(function (e) { if (e.indexOf('light.') === 0 && !REG.ent[e] && !REG.skip[e] && !NOISE.test(e)) add('Inne', e); });
-    }
+  // 0.9.47: jedno źródło prawdy – kafel, licznik na ekranie Dom, zdjęcie (face) i ekran Światła liczą to samo.
+  // Pomijamy: encje konfiguracyjne/ukryte (REG.skip – np. diody LED UniFi), ekrany tabletów, grupy świateł
+  // (liczyłyby się podwójnie), główny segment WLED (_main) i listę "ignore" kafla.
+  var LNOISE = /_screen$|_status_led$|_indicator(_light)?$/;
+  function lightGroupEnt(e) { var a = (P.st(e) || {}).attributes || {}; return Array.isArray(a.entity_id) && a.entity_id.length > 0; }
+  function realLight(e, ign) {
+    return e.indexOf('light.') === 0 && !REG.skip[e] && !NOISE.test(e) && !LNOISE.test(e) && !/_main$/.test(e) && !lightGroupEnt(e) && !(ign && ign.indexOf(e) >= 0);
+  }
+  function lightGroups(tile) {
+    var t = tile || firstTile('lights'), groups = {}, order = [], seen = {}, add = function (room, e) { if (seen[e]) return; seen[e] = 1; if (!groups[room]) { groups[room] = []; order.push(room); } groups[room].push(e); };
+    var ign = (t && t.ignore) || [], map = (t && t.lights) || {};
+    // najpierw światła przypisane w kaflu (w kolejności z mapy)
+    Object.keys(map).forEach(function (e) { if (P.st(e) && ign.indexOf(e) < 0) add(map[e], e); });
+    // pomieszczenie z HA → nazwa użyta w kaflu (np. "Biuro Anety i Psiejskie" → "Psiejskie"), żeby nie dublować sekcji
+    var alias = {};
+    Object.keys(map).forEach(function (e) { var a = REG.ent[e]; if (a && !alias[a]) alias[a] = map[e]; });
+    var roomOf = function (e) {
+      var a = REG.ent[e], n = (a && (alias[a] || areaName(a))) || 'Inne', k = n.toLowerCase();
+      for (var i = 0; i < order.length; i++) if (order[i].toLowerCase() === k) return order[i]; // "Górna Sypialnia" = "Górna sypialnia"
+      return n;
+    };
+    // potem pozostałe prawdziwe światła (bez niedostępnych) – wg pomieszczeń, a bez pomieszczenia jako "Inne"
+    var extra = function (e) { return realLight(e, ign) && !map[e] && !bad(stv(e)); };
+    REG.areas.forEach(function (a) { P.ids().forEach(function (e) { if (REG.ent[e] === a.id && extra(e)) add(roomOf(e), e); }); });
+    P.ids().forEach(function (e) { if (extra(e)) add(roomOf(e), e); });
     return order.map(function (r) { return { name: r, ents: groups[r] }; });
   }
+  function lightsOnList(tile) { var on = []; lightGroups(tile).forEach(function (g) { g.ents.forEach(function (e) { if (stv(e) === 'on') on.push(e); }); }); return on; }
+  P.lightsOn = function (tile) { return lightsOnList(tile); };
+  // kafel Światła: ta sama lista co ekran, odświeżany przy każdej zmianie światła
+  if (P.T && P.T.lights) {
+    P.T.lights.on = function (c) { return lightsOnList(c); };
+    P.T.lights.wild = ['light.'];
+  }
+  // ---------- pobór prądu i zużycie w tym miesiącu (włączone światła) ----------
+  function lsens(e) { return ((REG.lsens || {})[e]) || []; }
+  function lightPower(e) {
+    return lsens(e).filter(function (x) { return attr(x, 'device_class') === 'power' && !/protector|max|limit/.test(x); })[0] || null;
+  }
+  function lightEnergy(e) {
+    var en = lsens(e).filter(function (x) { return attr(x, 'device_class') === 'energy'; });
+    return en.filter(function (x) { return !/today|daily|month|output|_dzis|_dzien|miesiac/.test(x); })[0] || en[0] || null;
+  }
+  function toW(x) { var v = num(x), u = attr(x, 'unit_of_measurement'); if (v == null) return null; return u === 'kW' ? v * 1000 : v; }
+  function toKWh(v, x) { var u = attr(x, 'unit_of_measurement'); return u === 'Wh' ? v / 1000 : u === 'MWh' ? v * 1000 : v; }
+  var MST = { t: 0, key: '', d: {}, busy: false };
+  function monthStats(ids) {
+    var key = ids.slice().sort().join(',');
+    var dn = MST.done || {}; ids = ids.filter(function (i) { return !(dn[i] && Date.now() - dn[i] < 600000); }); key = ids.slice().sort().join(',');
+    if (!ids.length || MST.busy) return;
+    MST.busy = true;
+    P.api('stats?period=month&ids=' + ids.map(encodeURIComponent).join(',')).then(function (r) {
+      var d = {};
+      Object.keys(r || {}).forEach(function (id) { var sum = 0; (r[id] || []).forEach(function (row) { if (row.change != null) sum += row.change; }); d[id] = toKWh(sum, id); });
+      MST = { t: Date.now(), key: key, d: Object.assign({}, MST.d, d), busy: false, done: Object.assign({}, MST.done || {}, (function () { var o = {}; ids.forEach(function (i) { o[i] = Date.now(); }); return o; })()) };
+      if (stack.length && /^(lights|home)$/.test(stack[stack.length - 1].name)) render(true);
+    }).catch(function () { MST.busy = false; MST.done = MST.done || {}; ids.forEach(function (i) { MST.done[i] = Date.now(); }); });
+  }
+  function kwh(v) { return fmtNum(v, v < 10 ? 2 : 1) + ' kWh'; }
+  function energyLine(e) {
+    var p = lightPower(e), en = lightEnergy(e), parts = [];
+    if (p) { use(p); var w = toW(p); if (w != null) parts.push('⚡ ' + fmtNum(w, w < 10 ? 1 : 0) + ' W'); }
+    if (en && MST.d[en] != null) parts.push(kwh(MST.d[en]) + ' w tym mies.');
+    return parts.length ? '<small class="pwr">' + parts.join(' · ') + '</small>' : '';
+  }
+  function lpill(o, sub) {
+    var h = pill(o, sub), x = o.on ? energyLine(o.e) : '';
+    return x ? h.replace(/<\/small><\/div><\/div>$/, '</small>' + x + '</div></div>') : h;
+  }
+  function lpills(list, subFn) { return '<div class="pills">' + list.map(function (o) { return lpill(o, subFn ? subFn(o) : null); }).join('') + '</div>'; }
   // wszystkie kamery na pełnym ekranie (siatka); dotknięcie powiększa kamerę
   var CE = false; // edycja listy kamer
   SCREENS.cameras = function () {
@@ -321,12 +381,19 @@
   }
   P.cameraList = function () { return cameras(); };
   SCREENS.lights = function () {
-    var g = lightGroups(), on = [];
-    g.forEach(function (x) { x.ents.forEach(function (e) { use(e); if (stv(e) === 'on') on.push(e); }); });
+    var g = lightGroups(), on = [], all = [];
+    g.forEach(function (x) { x.ents.forEach(function (e) { use(e); all.push(e); if (stv(e) === 'on') on.push(e); }); });
+    // suma poboru teraz (włączone) i zużycia w tym miesiącu (wszystkie światła z licznikiem energii)
+    var ens = all.map(lightEnergy).filter(Boolean), nowW = 0, hasW = false, monthK = 0, hasK = false;
+    monthStats(ens);
+    on.forEach(function (e) { var p = lightPower(e); if (p) { use(p); var w = toW(p); if (w != null) { nowW += w; hasW = true; } } });
+    ens.forEach(function (x) { if (MST.d[x] != null) { monthK += MST.d[x]; hasK = true; } });
     var html = '<div class="sums"><span class="sum' + (on.length ? ' on' : '') + '">' + svg('bulb') + (on.length ? on.length + ' ' + plural(on.length, 'włączone', 'włączone', 'włączonych') : 'Wszystkie zgaszone') + '</span>' +
+      (hasW && on.length ? '<span class="sum on">⚡ ' + fmtNum(nowW, 0) + ' W teraz</span>' : '') +
+      (hasK ? '<span class="sum">Od 1 ' + P.MON[new Date().getMonth()] + ': ' + kwh(monthK) + '</span>' : '') +
       (on.length ? '<button class="sum red" data-act="lights-off">Zgaś wszystkie</button>' : '') + '</div>';
-    if (on.length) html += section('Włączone teraz', pills(on.map(function (e) { return info(e); }), function (o) { return (areaName(REG.ent[o.e]) ? areaName(REG.ent[o.e]) + ' · ' : '') + o.txt; }));
-    g.forEach(function (x) { html += section(esc(x.name), pills(x.ents.map(function (e) { return info(e, x.name); }))); });
+    if (on.length) html += section('Włączone teraz', lpills(on.map(function (e) { return info(e); }), function (o) { return (areaName(REG.ent[o.e]) ? areaName(REG.ent[o.e]) + ' · ' : '') + o.txt; }));
+    g.forEach(function (x) { html += section(esc(x.name), lpills(x.ents.map(function (e) { return info(e, x.name); }))); });
     return { title: 'Światła', html: html };
   };
 
@@ -730,7 +797,7 @@
   function act(a) {
     var k = a.getAttribute('data-act');
     if (k === 'lights-off') {
-      var on = []; lightGroups().forEach(function (g) { g.ents.forEach(function (e) { if (stv(e) === 'on') on.push(e); }); });
+      var on = lightsOnList();
       if (on.length) P.call('light', 'turn_off', {}, { entity_id: on }).then(function () { P.toast('Zgaszono ' + on.length + ' ' + plural(on.length, 'światło', 'światła', 'świateł')); });
     } else if (k === 'key') {
       var c = a.getAttribute('data-k'); code = c === 'C' ? '' : c === '⌫' ? code.slice(0, -1) : (code + c).slice(0, 10); render(true);

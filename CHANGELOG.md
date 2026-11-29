@@ -9,6 +9,16 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 
 ## Polski
 
+### 1.0.13 – 29.11.2026
+**Nowe**
+- Włączone światła z pomiarem prądu (np. Shelly) pokazują na kafelku pobór w watach i zużycie w tym miesiącu, na ekranie Światła i w pomieszczeniach na ekranie Dom.
+- Ekran Światła: na górze łączny pobór włączonych świateł i zużycie wszystkich świateł od początku miesiąca.
+
+**Poprawki**
+- Liczba zapalonych świateł jest taka sama na kaflu, ekranie Dom, twarzy Zdjęcia i ekranie Światła. Nie liczą się diody LED urządzeń sieciowych, ekrany tabletów ani grupy świateł.
+- Kafel Światła liczy też światła, których nie ma na jego liście.
+- Ekran Światła: światło spoza listy kafla trafia do pomieszczenia z kafla zamiast tworzyć drugie o podobnej nazwie. Niedostępne światła spoza listy nie są pokazywane.
+
 ### 1.0.12 – 19.11.2026
 **Poprawki**
 - Kafle na ekranach wyższych niż 16:10 (np. iPad) nie są już wyciągnięte w górę – zachowują proporcje jak na tablecie 16:10, a wolne miejsce rozkłada się równo nad i pod kaflami.
@@ -105,6 +115,16 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 ---
 
 ## English
+
+### 1.0.13 – 2026-11-29
+**Added**
+- Lights that measure power (e.g. Shelly) show their current draw in watts and this month's usage on the tile while they're on – on the Lights screen and in rooms on the Home screen.
+- Lights screen: total draw of the lights that are on and total usage of all lights since the start of the month, at the top.
+
+**Fixed**
+- The number of lights that are on is now the same on the tile, the Home screen, the Photos face and the Lights screen. Network device LEDs, tablet screens and light groups are no longer counted.
+- The Lights tile also counts lights that aren't on its list.
+- Lights screen: a light that isn't on the tile's list goes into the matching room from the tile instead of a second room with a similar name. Unavailable lights that aren't on the list are hidden.
 
 ### 1.0.12 – 2026-11-19
 **Fixed**

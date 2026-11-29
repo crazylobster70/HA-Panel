@@ -30,7 +30,7 @@
     return med.concat(rest);
   }
   function camName(e) { return fname(e).replace(/\s*(Medium|High|Low) resolution channel$/i, '').replace(/\s*(średnia|wysoka|niska) rozdzielczość.*$/i, ''); }
-  function lightsOn() { return ids('light').filter(function (e) { return stv(e) === 'on'; }); }
+  function lightsOn() { return P.lightsOn ? P.lightsOn() : ids('light').filter(function (e) { return stv(e) === 'on'; }); }
 
   // ---------- zdjęcia (twarz Zdjęcia i kafel Zdjęcie) ----------
   var PH = null, PHL = null;
