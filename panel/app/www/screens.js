@@ -531,7 +531,7 @@
   }
   P.batteries = function () { var b = batteries(false), th = b.th; return { all: b.list.filter(function (x) { return !x.mob; }), mobile: b.list.filter(function (x) { return x.mob; }), low: b.list.filter(function (x) { return !x.mob && x.v <= th; }), lowb: b.lowb, th: th }; };
   var BE = false; // edycja listy baterii
-  var BIC = { tablet: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M11 18h2"/>', phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>' };
+  var BIC = { tablet: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M11 18h2"/>', phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', bat: '<rect x="3" y="7" width="16" height="10" rx="2.5"/><path d="M22 11v2"/>' };
   function bsvg(n) { return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + BIC[n] + '</svg>'; }
   SCREENS.batteries = function () {
     var b = batteries(BE), TH = b.th, list = b.list;
@@ -555,12 +555,15 @@
         (BE ? ctl(x) : '<b class="bdn" translate="no">' + esc(x.n) + '</b><small class="bds">' + (x.ch ? bsvg('bolt') + 'Ładuje się' : 'Na baterii') + (x.a ? ' · ' + esc(x.a) : '') + '</small>') +
         '<div class="bbar"><i style="width:' + Math.max(3, Math.min(100, x.v)) + '%;background:' + c + '"></i></div></div>';
     }).join('') + '</div>');
+    // czujniki i piloty: kafelki z procentami (jak tablety i telefony)
     var rows = function (l) {
-      return '<div class="gcard list blist' + (BE ? ' bedit' : '') + '">' + l.map(function (x) {
+      return '<div class="bdevs">' + l.map(function (x) {
         use(x.e);
         var c = colOf(x.v);
-        return '<div class="brow' + (x.hidden ? ' bhid' : '') + '"' + (BE ? '' : ' data-dev="' + x.e + '"') + '>' + (BE ? ctl(x) : '<div class="bn"><b translate="no">' + esc(x.n) + '</b><small>' + (x.a ? esc(x.a) : '&nbsp;') + '</small></div>') +
-          '<div class="bbar"><i style="width:' + Math.max(3, Math.min(100, x.v)) + '%;background:' + c + '"></i></div><b class="bv" style="color:' + c + '">' + Math.round(x.v) + '%</b></div>';
+        return '<div class="bdev' + (x.hidden ? ' bhid' : '') + '"' + (BE ? '' : ' data-dev="' + x.e + '"') + ' style="--ac:' + c + '">' +
+          '<div class="bdh"><i class="bdi">' + bsvg('bat') + '</i><b class="bdv">' + Math.round(x.v) + '%</b></div>' +
+          (BE ? ctl(x) : '<b class="bdn" translate="no">' + esc(x.n) + '</b><small class="bds">' + (x.a ? esc(x.a) : '&nbsp;') + '</small>') +
+          '<div class="bbar"><i style="width:' + Math.max(3, Math.min(100, x.v)) + '%;background:' + c + '"></i></div></div>';
       }).join('') + '</div>';
     };
     var lowL = sens.filter(function (x) { return x.v <= TH; }), restL = sens.filter(function (x) { return x.v > TH; });

@@ -9,6 +9,10 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 
 ## Polski
 
+### 1.0.16 – 29.11.2026
+**Zmiany**
+- Baterie: czujniki i piloty są pokazane jako kafelki z dużym procentem, tak jak tablety i telefony, zamiast listy.
+
 ### 1.0.15 – 29.11.2026
 **Nowe**
 - Pomieszczenie: po wejściu w pokój na górze widać temperaturę i wilgotność. Panel bierze je tylko z czujników, które wyłącznie mierzą (termometry i higrometry), a pomija temperatury z czujników drzwi, rolet, głowic itp. Nowy albo wymieniony czujnik pojawia się sam po przypisaniu do pomieszczenia. Gdy czujników jest kilka, Panel pokazuje średnią. W trybie edycji pomieszczenia można ukryć czujnik, który nie mierzy temperatury pokoju.
@@ -127,6 +131,10 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 ---
 
 ## English
+
+### 1.0.16 – 2026-11-29
+**Changed**
+- Batteries: sensors and remotes are shown as tiles with a large percentage, like tablets and phones, instead of a list.
 
 ### 1.0.15 – 2026-11-29
 **Added**
