@@ -9,6 +9,10 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 
 ## Polski
 
+### 1.0.17 – 29.11.2026
+**Nowe**
+- Ekran Światła: przycisk **Włącz wszystkie** (z potwierdzeniem), obok **Zgaś wszystkie**.
+
 ### 1.0.16 – 29.11.2026
 **Zmiany**
 - Baterie: czujniki i piloty są pokazane jako kafelki z dużym procentem, tak jak tablety i telefony, zamiast listy.
@@ -131,6 +135,10 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 ---
 
 ## English
+
+### 1.0.17 – 2026-11-29
+**Added**
+- Lights screen: a **Turn all on** button (asks to confirm), next to **Turn all off**.
 
 ### 1.0.16 – 2026-11-29
 **Changed**

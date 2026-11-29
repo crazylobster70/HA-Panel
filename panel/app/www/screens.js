@@ -440,9 +440,11 @@
     monthStats(ens);
     on.forEach(function (e) { var p = lightPower(e); if (p) { use(p); var w = toW(p); if (w != null) { nowW += w; hasW = true; } } });
     ens.forEach(function (x) { if (MST.d[x] != null) { monthK += MST.d[x]; hasK = true; } });
+    var offN = all.filter(function (e) { return stv(e) === 'off'; }).length;
     var html = '<div class="sums"><span class="sum' + (on.length ? ' on' : '') + '">' + svg('bulb') + (on.length ? on.length + ' ' + plural(on.length, 'włączone', 'włączone', 'włączonych') : 'Wszystkie zgaszone') + '</span>' +
       (hasW && on.length ? '<span class="sum on">⚡ ' + fmtNum(nowW, 0) + ' W teraz</span>' : '') +
       (hasK ? '<span class="sum">Od 1 ' + P.MON[new Date().getMonth()] + ': ' + kwh(monthK) + '</span>' : '') +
+      (offN ? '<button class="sum on" data-act="lights-on">' + svg('bulb') + 'Włącz wszystkie</button>' : '') +
       (on.length ? '<button class="sum red" data-act="lights-off">Zgaś wszystkie</button>' : '') + '</div>';
     if (on.length) html += section('Włączone teraz', lpills(on.map(function (e) { return info(e); }), function (o) { return (areaName(REG.ent[o.e]) ? areaName(REG.ent[o.e]) + ' · ' : '') + o.txt; }));
     g.forEach(function (x) { html += section(esc(x.name), lpills(x.ents.map(function (e) { return info(e, x.name); }))); });
@@ -924,7 +926,12 @@
 
   function act(a) {
     var k = a.getAttribute('data-act');
-    if (k === 'lights-off') {
+    if (k === 'lights-on') {
+      var off = []; lightGroups().forEach(function (g) { g.ents.forEach(function (e) { if (stv(e) === 'off') off.push(e); }); });
+      if (!off.length) return;
+      if (!confirm('Włączyć wszystkie światła (' + off.length + ')?')) return;
+      P.call('light', 'turn_on', {}, { entity_id: off }).then(function () { P.toast('Włączono ' + off.length + ' ' + plural(off.length, 'światło', 'światła', 'świateł')); });
+    } else if (k === 'lights-off') {
       var on = lightsOnList();
       if (on.length) P.call('light', 'turn_off', {}, { entity_id: on }).then(function () { P.toast('Zgaszono ' + on.length + ' ' + plural(on.length, 'światło', 'światła', 'świateł')); });
     } else if (k === 'key') {
