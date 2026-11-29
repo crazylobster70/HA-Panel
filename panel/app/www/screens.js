@@ -269,6 +269,7 @@
     monthStats(lens);
     rooms.forEach(function (r) {
       if (filter && r.id !== filter) return;
+      if (filter && RE !== r.id) html += climateCard(r.id);
       var ed = RE === r.id;
       var tools = ed ? '<span class="rtools"><button class="rbtn" data-ract="add" data-r="' + r.id + '">＋ Dodaj</button><button class="rbtn" data-ract="reset" data-r="' + r.id + '">Przywróć</button><button class="rbtn blue" data-ract="done">Gotowe</button></span>'
         : '<span class="rtools"><button class="rbtn ghost" data-ract="edit" data-r="' + r.id + '">Edytuj</button></span>';
@@ -276,10 +277,61 @@
         '<div class="pills' + (ed ? ' redit' : '') + '" data-rroom="' + r.id + '">' + r.ents.map(function (o) { return ed ? pill(o, null, ed) : lpill(o); }).join('') +
         (ed ? '<div class="pill addp" data-ract="add" data-r="' + r.id + '"><i class="pi">' + svg('plus') + '</i><div class="pt"><b>Dodaj urządzenie</b><small>z całego domu</small></div></div>' : '') + '</div>', ' id="room-' + r.id + '"');
     });
+    if (filter && RE === filter) html += climateCard(filter, true);
     if (!rooms.length) html += '<div class="empty2">' + (REG.areas.length ? 'Brak urządzeń przypisanych do pomieszczeń.' : 'Wczytuję pomieszczenia z Home Assistant…') + '</div>';
     return { title: REG.name || 'Dom', html: html, after: camRefresh };
   };
 
+  // ---------- temperatura i wilgotność w pomieszczeniu ----------
+  // Bierze tylko czujniki z urządzeń, które wyłącznie mierzą (lista z rejestru HA, odświeżana automatycznie),
+  // więc nowy albo wymieniony czujnik pojawia się sam po przypisaniu do pomieszczenia.
+  function climHidden() { var c = (P.layout() || {}).climate; return (c && c.hidden) || {}; }
+  // czujniki klimatu w pomieszczeniu pogrupowane po urządzeniu: [{d, name, t:[], h:[], hidden}]
+  function roomClimateDevs(areaId) {
+    var by = {}, order = [], hid = climHidden();
+    (REG.csens || []).forEach(function (e) {
+      if (REG.ent[e] !== areaId || REG.skip[e] || /device_temp|chip_temp|battery_temp/.test(e)) return;
+      var dc = attr(e, 'device_class'); if (dc !== 'temperature' && dc !== 'humidity') return;
+      var d = (REG.csdev || {})[e] || e;
+      if (!by[d]) { by[d] = { d: d, name: ((REG.csdn || {})[d]) || attr(e, 'friendly_name') || e, t: [], h: [], hidden: !!hid[d] }; order.push(d); }
+      by[d][dc === 'temperature' ? 't' : 'h'].push(e);
+    });
+    return order.map(function (d) { return by[d]; });
+  }
+  function roomClimate(areaId) {
+    var t = [], h = [];
+    roomClimateDevs(areaId).forEach(function (x) {
+      if (x.hidden) return;
+      x.t.forEach(function (e) { if (!bad(stv(e))) t.push(e); });
+      x.h.forEach(function (e) { if (!bad(stv(e))) h.push(e); });
+    });
+    return { t: t, h: h };
+  }
+  function avgOf(list) { var sum = 0, n = 0; list.forEach(function (e) { var v = num(e); if (v != null) { sum += v; n++; } }); return n ? sum / n : null; }
+  function climateCard(areaId, edit) {
+    if (edit) {
+      var devs = roomClimateDevs(areaId);
+      if (!devs.length) return '';
+      devs.forEach(function (x) { x.t.concat(x.h).forEach(use); });
+      return section('Temperatura i wilgotność w pomieszczeniu', '<div class="small" style="margin:0 4px 10px">Ukryj czujnik, który nie pokazuje temperatury pokoju (np. stoi w szafie z elektroniką). Nowe czujniki pojawiają się same.</div>' +
+        '<div class="gcard">' + devs.map(function (x) {
+          var v = (x.t[0] && num(x.t[0]) != null ? fmtNum(num(x.t[0]), 1) + '°' : '') + (x.h[0] && num(x.h[0]) != null ? (x.t[0] ? ' · ' : '') + fmtNum(num(x.h[0]), 0) + '%' : '');
+          return '<div class="grow' + (x.hidden ? ' bhid' : '') + '"><span translate="no">' + esc(x.name) + (v ? ' <small style="opacity:.7">' + v + '</small>' : '') + '</span>' +
+            '<button class="rbtn' + (x.hidden ? ' blue' : '') + '" data-ract="chide" data-r="' + esc(x.d) + '">' + (x.hidden ? 'Pokaż' : 'Ukryj') + '</button></div>';
+        }).join('') + '</div>');
+    }
+    var c = roomClimate(areaId);
+    if (!c.t.length && !c.h.length) return '';
+    c.t.concat(c.h).forEach(use);
+    var tv = avgOf(c.t), hv = avgOf(c.h), u = (c.t[0] && attr(c.t[0], 'unit_of_measurement')) || '°C';
+    var cell = function (ic, val, lab, ents, col) {
+      return '<div class="rc-cell" data-dev="' + ents[0] + '" style="--ac:' + col + '"><i class="rc-ic">' + svg(ic) + '</i><div class="rc-tx"><b>' + val + '</b><small>' + lab + '</small></div></div>';
+    };
+    return '<div class="rclim">' +
+      (c.t.length && tv != null ? cell('thermo', fmtNum(tv, 1) + (u === '°F' ? '°F' : '°'), 'Temperatura' + (c.t.length > 1 ? ' · średnia z ' + c.t.length : ''), c.t, '#ff9f0a') : '') +
+      (c.h.length && hv != null ? cell('drop', fmtNum(hv, 0) + '%', 'Wilgotność' + (c.h.length > 1 ? ' · średnia z ' + c.h.length : ''), c.h, '#64d2ff') : '') +
+      '</div>';
+  }
   // ---------- Światła ----------
   // 0.9.47: jedno źródło prawdy – kafel, licznik na ekranie Dom, zdjęcie (face) i ekran Światła liczą to samo.
   // Pomijamy: encje konfiguracyjne/ukryte (REG.skip – np. diody LED UniFi), ekrany tabletów, grupy świateł
@@ -532,6 +584,63 @@
   var ALARM = { disarmed: 'Rozbrojony', armed_away: 'Uzbrojony · poza domem', armed_home: 'Uzbrojony · w domu', armed_night: 'Tryb nocny', armed_vacation: 'Wakacje', armed_custom_bypass: 'Uzbrojony', arming: 'Uzbrajanie…', pending: 'Odliczanie…', disarming: 'Rozbrajanie…', triggered: 'ALARM!' };
   var ALC = { disarmed: '#30d158', arming: '#ff9f0a', pending: '#ff9f0a', triggered: '#ff453a' };
   var code = '';
+  // ---------- czujniki na karcie Alarm (edycja: nazwy, ukrywanie, dodawanie) – layout.alarm ----------
+  var AE = false;
+  function alarmCfg() { return (P.layout() || {}).alarm || {}; }
+  function alarmSave(fn) { P.change(function () { var l = P.layout(); l.alarm = l.alarm || {}; fn(l.alarm); }, false); }
+  function alarmSensors(withHidden) {
+    var c = alarmCfg(), hid = c.hidden || {}, names = c.names || {}, add = c.add || [], seen = {}, out = [];
+    var auto = contactEnts().filter(function (x) { return x.split('.')[0] === 'binary_sensor'; }).concat(P.ids().filter(function (x) { return x.indexOf('binary_sensor.') === 0 && /motion|occupancy/.test(attr(x, 'device_class') || '') && !REG.skip[x] && !/tablet|ix3|mazda/.test(x); }));
+    var ord = c.order || [], all = auto.concat(add);
+    if (ord.length) all.sort(function (a, b) { var ia = ord.indexOf(a), ib = ord.indexOf(b); return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib); });
+    all.forEach(function (e) {
+      if (seen[e] || !P.st(e)) return; seen[e] = 1;
+      var def = attr(e, 'friendly_name') || e, h = !!hid[e];
+      if (h && !withHidden) return;
+      out.push({ e: e, def: def, custom: names[e] || '', name: names[e] || shortName(e), hidden: h, added: add.indexOf(e) >= 0 && auto.indexOf(e) < 0 });
+    });
+    return out;
+  }
+  function alarmPicker() {
+    var q = '';
+    var list = function () {
+      var have = {}; alarmSensors(false).forEach(function (x) { have[x.e] = 1; });
+      var ql = q.toLowerCase(), c = P.ids().filter(function (e) {
+        if (have[e] || e.indexOf('binary_sensor.') !== 0 || REG.skip[e]) return false;
+        return !ql || e.toLowerCase().indexOf(ql) >= 0 || String(attr(e, 'friendly_name') || '').toLowerCase().indexOf(ql) >= 0;
+      }).sort(function (a, b) { return String(attr(a, 'friendly_name') || a).localeCompare(String(attr(b, 'friendly_name') || b), 'pl'); });
+      return c.slice(0, 120).map(function (e) { var an = areaName(REG.ent[e]); return '<div class="lrow pick" data-pact="pick" data-e="' + e + '"><span><b translate="no">' + esc(attr(e, 'friendly_name') || e) + '</b><small translate="no">' + (an ? esc(an) + ' · ' : '') + e + '</small></span><span class="pplus">＋</span></div>'; }).join('') +
+        (c.length > 120 ? '<div class="small">Zawęź wyszukiwanie, żeby zobaczyć więcej…</div>' : '') + (c.length ? '' : '<div class="small">Nic nie pasuje</div>');
+    };
+    P.openPop(function () {
+      return '<div class="pick-head"><h2><span>Dodaj czujnik do alarmu</span><button class="x" data-close>×</button></h2><input class="inp" data-pin="aq" placeholder="Szukaj (nazwa lub encja)…" value="' + esc(q) + '"></div><div id="apl" style="margin-top:10px">' + list() + '</div>';
+    }, { static: true, cls: 'editor', acts: { pick: function (el) {
+      var e = el.getAttribute('data-e');
+      alarmSave(function (c) { c.add = c.add || []; if (c.add.indexOf(e) < 0) c.add.push(e); if (c.hidden) delete c.hidden[e]; });
+      P.toast('Dodano: ' + (attr(e, 'friendly_name') || e)); var l = document.getElementById('apl'); if (l) l.innerHTML = list(); render(true);
+    } }, inputs: { aq: function (el, evn) { if (evn !== 'input') return; q = el.value; var l = document.getElementById('apl'); if (l) l.innerHTML = list(); } } });
+  }
+  function alarmRename(e) {
+    var cur = (alarmCfg().names || {})[e] || '';
+    P.openPop(function () {
+      return '<h2><span>Nazwa czujnika</span><button class="x" data-close>×</button></h2><input class="inp" id="aren" placeholder="' + esc(attr(e, 'friendly_name') || e) + '" value="' + esc(cur) + '">' +
+        '<div class="small" style="margin:8px 2px 14px">Puste pole przywraca nazwę z Home Assistanta.</div><div class="btns"><button class="btn blue" data-pact="save">Zapisz</button><button class="btn" data-close>Anuluj</button></div>';
+    }, { static: true, onOpen: function () { var i = document.getElementById('aren'); if (i) i.focus(); }, acts: { save: function () {
+      var v = (document.getElementById('aren') || {}).value || ''; v = v.trim();
+      alarmSave(function (c) { c.names = c.names || {}; if (v) c.names[e] = v; else delete c.names[e]; });
+      P.closePop(); render(true);
+    } } });
+  }
+  function alarmAct(btn) {
+    var k = btn.getAttribute('data-aact'), key = btn.getAttribute('data-k');
+    if (k === 'edit') AE = true;
+    else if (k === 'done') AE = false;
+    else if (k === 'add') return alarmPicker();
+    else if (k === 'reset') { if (!confirm('Przywrócić domyślną listę czujników alarmu (nazwy, ukryte i dodane)?')) return; P.change(function () { delete P.layout().alarm; }, false); }
+    else if (k === 'hide') alarmSave(function (c) { c.hidden = c.hidden || {}; if (c.hidden[key]) delete c.hidden[key]; else c.hidden[key] = 1; });
+    else if (k === 'del') alarmSave(function (c) { c.add = (c.add || []).filter(function (x) { return x !== key; }); if (c.names) delete c.names[key]; });
+    render(true);
+  }
   SCREENS.alarm = function (arg) {
     var t = firstTile('alarm'), e = (arg && arg.entity) || (t && t.entity) || P.ids().filter(function (x) { return x.indexOf('alarm_control_panel.') === 0; })[0];
     if (!e) return { title: 'Alarm', html: '<div class="empty2">Brak centrali alarmowej w Home Assistant.</div>' };
@@ -544,9 +653,21 @@
     html += '<div class="alarm-ctl">' + (keypad ? '<div class="kp">' + keypad + '</div>' : '') + '<div class="modes">' + modes.map(function (m) {
       return '<button class="mode' + (m[0] === 'disarm' ? ' green' : '') + '" data-act="arm" data-m="' + m[0] + '" data-e="' + e + '">' + svg(m[2]) + '<b>' + m[1] + '</b></button>';
     }).join('') + '</div></div>';
-    var sens = contactEnts().filter(function (x) { return x.split('.')[0] === 'binary_sensor'; }).concat(P.ids().filter(function (x) { return x.indexOf('binary_sensor.') === 0 && /motion|occupancy/.test(attr(x, 'device_class') || '') && !REG.skip[x] && !/tablet|ix3|mazda/.test(x); }));
-    var seen = {}; sens = sens.filter(function (x) { if (seen[x]) return false; seen[x] = 1; return true; });
-    if (sens.length) html += section('Czujniki', pills(sens.map(function (x) { return info(x); }).sort(function (a, b) { return (b.on - a.on) || a.name.localeCompare(b.name, 'pl'); }), function (o) { var a = areaName(REG.ent[o.e]); return (a ? a + ' · ' : '') + o.txt; }));
+    var sl = alarmSensors(false), tools = AE
+      ? '<span class="rtools"><button class="rbtn" data-aact="add">＋ Dodaj</button><button class="rbtn" data-aact="reset">Przywróć</button><button class="rbtn blue" data-aact="done">Gotowe</button></span>'
+      : '<span class="rtools"><button class="rbtn ghost" data-aact="edit">Edytuj</button></span>';
+    var aobj = function (x) { var o = info(x.e); o.name = x.name; return o; };
+    if (AE) {
+      html += section('Czujniki' + tools, '<div class="small" style="margin:0 4px 10px">Przeciągnij czujnik, żeby zmienić kolejność. Dotknij, żeby zmienić nazwę, a „−”, żeby go ukryć. Ukryte wrócą po „Przywróć” albo przez „＋ Dodaj”.</div>' +
+        '<div class="pills redit" data-aedit="1">' + sl.map(function (x) { return pill(aobj(x), null, true); }).join('') +
+        '<div class="pill addp" data-aact="add"><i class="pi">' + svg('plus') + '</i><div class="pt"><b>Dodaj czujnik</b><small>z całego domu</small></div></div></div>');
+    } else {
+      var ord = (alarmCfg().order || []);
+      var objs = sl.map(aobj);
+      if (ord.length) objs.sort(function (a, b) { var ia = ord.indexOf(a.e), ib = ord.indexOf(b.e); return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib); });
+      else objs.sort(function (a, b) { return (b.on - a.on) || a.name.localeCompare(b.name, 'pl'); });
+      html += section('Czujniki' + tools, objs.length ? pills(objs, function (o) { var a = areaName(REG.ent[o.e]); return (a ? a + ' · ' : '') + o.txt; }) : '<div class="small" style="margin:0 4px">Brak czujników. Dotknij „Edytuj”, żeby je dodać.</div>');
+    }
     if (need) html += '<div class="hint">Do uzbrojenia i rozbrojenia potrzebny jest kod.</div>';
     return { title: 'Alarm', html: html };
   };
@@ -599,7 +720,7 @@
   function closeScreen(all) {
     if (all) stack = []; else stack.pop();
     clearInterval(camTimer);
-    RE = null;
+    RE = null; AE = false;
     if (!stack.length) { $('scr').classList.add('hidden'); $('scr').innerHTML = ''; code = ''; return; }
     render(false, stack[stack.length - 1].scroll);
   }
@@ -660,11 +781,11 @@
         if (cc && !ev.target.closest('input,button')) { cdrag = cc; try { scr.setPointerCapture(ev.pointerId); } catch (x) { /* */ } }
         el = null; return;
       }
-      if (RE && el && el.closest('.redit')) {
+      if ((RE || AE) && el && el.closest('.redit')) {
         if (!ev.target.closest('[data-rdel]')) { rdrag = el; try { scr.setPointerCapture(ev.pointerId); } catch (x) { /* */ } }
         el = null; return;
       }
-      if (RE && el) { el = null; return; }
+      if ((RE || AE) && el) { el = null; return; }
       if (el && el.classList.contains('pill')) {
         el.classList.add('press');
         var e = el.getAttribute('data-e');
@@ -706,12 +827,14 @@
             var ids = Array.prototype.map.call(d.parentNode.querySelectorAll('[data-e]'), function (x) { return x.getAttribute('data-e'); });
             var from = ids.indexOf(d.getAttribute('data-e')), to = ids.indexOf(o2.getAttribute('data-e'));
             ids.splice(to, 0, ids.splice(from, 1)[0]);
-            saveRoom(RE, function (r) { r.order = ids; });
+            if (d.closest('[data-aedit]')) alarmSave(function (c) { c.order = ids; }); else saveRoom(RE, function (r) { r.order = ids; });
           }
           render(true); return;
         }
       }
       var rd = ev.target.closest('[data-rdel]');
+      if (rd && AE) { var aid = rd.getAttribute('data-rdel'); alarmSave(function (c) { c.hidden = c.hidden || {}; c.hidden[aid] = 1; c.add = (c.add || []).filter(function (x) { return x !== aid; }); }); render(true); return; }
+      if (AE && !moved) { var pe = ev.target.closest('[data-aedit] .pill[data-e]'); if (pe) { alarmRename(pe.getAttribute('data-e')); return; } }
       if (rd && RE) { var eid = rd.getAttribute('data-rdel'); saveRoom(RE, function (r) { if (r.hide.indexOf(eid) < 0) r.hide.push(eid); r.add = r.add.filter(function (x) { return x !== eid; }); }); render(true); return; }
       var ra = !moved && ev.target.closest('[data-ract]');
       if (ra) { if (!ra.disabled) roomAct(ra.getAttribute('data-ract'), ra.getAttribute('data-r')); return; }
@@ -730,6 +853,7 @@
       var cb = t.closest('[data-cact]'); if (cb) { if (!cb.disabled) camAct(cb); return; }
       if (t.closest('[data-cname]')) return;
       var bb = t.closest('[data-bact]'); if (bb) { batAct(bb); return; }
+      var ab = t.closest('[data-aact]'); if (ab) { alarmAct(ab); return; }
       if (t.closest('[data-bname]')) return;
       var co = t.closest('[data-cam-open]'); if (co) return openCamera(co.getAttribute('data-cam-open'));
       var dv = t.closest('[data-dev]'); if (dv) return openDevice(dv.getAttribute('data-dev'));
@@ -757,6 +881,7 @@
     else if (k === 'done') { RE = null; render(true); }
     else if (k === 'reset') { if (!confirm('Przywrócić domyślną listę urządzeń w tym pomieszczeniu?')) return; P.change(function () { var l = P.layout(); if (l.rooms) delete l.rooms[id]; }, false); render(true); }
     else if (k === 'add') roomPicker(id);
+    else if (k === 'chide') { P.change(function () { var l = P.layout(); l.climate = l.climate || {}; var h = l.climate.hidden = l.climate.hidden || {}; if (h[id]) delete h[id]; else h[id] = 1; }, false); render(true); }
     else if (k === 'order') { RO = true; RE = null; render(false); }
     else if (k === 'odone') { RO = false; render(true); }
     else if (k === 'oreset') { if (!confirm('Przywrócić domyślną kolejność pomieszczeń?')) return; P.change(function () { delete P.layout().roomOrder; }, false); render(false); }
@@ -786,7 +911,7 @@
         (more ? '<div class="small">Zawęź wyszukiwanie, żeby zobaczyć więcej…</div>' : '') + (c.length ? '' : '<div class="small">Nic nie pasuje</div>');
     };
     P.openPop(function () {
-      return '<h2><span>Dodaj do: <span translate="no">' + esc(aname) + '</span></span><button class="x" data-close>×</button></h2><input class="inp" data-pin="rq" placeholder="Szukaj (nazwa lub encja)…" value="' + esc(q) + '"><div id="rpl" style="margin-top:10px">' + list() + '</div>';
+      return '<div class="pick-head"><h2><span>Dodaj do: <span translate="no">' + esc(aname) + '</span></span><button class="x" data-close>×</button></h2><input class="inp" data-pin="rq" placeholder="Szukaj (nazwa lub encja)…" value="' + esc(q) + '"></div><div id="rpl" style="margin-top:10px">' + list() + '</div>';
     }, { static: true, cls: 'editor', acts: { pick: function (el) {
       var e = el.getAttribute('data-e');
       saveRoom(id, function (r) { r.hide = r.hide.filter(function (x) { return x !== e; }); if (r.add.indexOf(e) < 0 && REG.ent[e] !== id) r.add.push(e); });

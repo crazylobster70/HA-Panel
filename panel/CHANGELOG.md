@@ -9,6 +9,14 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 
 ## Polski
 
+### 1.0.15 – 29.11.2026
+**Nowe**
+- Pomieszczenie: po wejściu w pokój na górze widać temperaturę i wilgotność. Panel bierze je tylko z czujników, które wyłącznie mierzą (termometry i higrometry), a pomija temperatury z czujników drzwi, rolet, głowic itp. Nowy albo wymieniony czujnik pojawia się sam po przypisaniu do pomieszczenia. Gdy czujników jest kilka, Panel pokazuje średnią. W trybie edycji pomieszczenia można ukryć czujnik, który nie mierzy temperatury pokoju.
+- Alarm: edycja czujników jak w pomieszczeniach – kafelki się kiwają, przeciągnięcie zmienia kolejność, „−” ukrywa czujnik, dotknięcie zmienia nazwę, „＋ Dodaj czujnik” dodaje dowolny czujnik z Home Assistanta.
+
+**Poprawki**
+- Okienka (np. dodawanie urządzeń do pomieszczenia) nie wychodzą już poza ekran, gdy Panel jest powiększony. W okienku dodawania tytuł i wyszukiwarka są przypięte u góry, a przewija się tylko lista.
+
 ### 1.0.14 – 29.11.2026
 **Poprawki**
 - Kafel osoby: bateria telefonu, stan ładowania i adres są szukane w urządzeniu telefonu, a nie po nazwie encji. Działa to dla każdego telefonu, także gdy nazwy czujników różnią się od nazwy trackera (np. iPhone). W okienku osoby widać też, czy telefon się ładuje.
@@ -119,6 +127,14 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
 ---
 
 ## English
+
+### 1.0.15 – 2026-11-29
+**Added**
+- Rooms: opening a room shows its temperature and humidity at the top. Panel only uses sensors that do nothing but measure (thermometers and hygrometers) and skips temperatures from door sensors, blinds, radiator valves and so on. A new or replaced sensor shows up on its own once it's assigned to the room. With several sensors, Panel shows the average. In room edit mode you can hide a sensor that doesn't measure the room temperature.
+- Alarm: sensors are edited like rooms – the tiles jiggle, drag to reorder, “−” hides a sensor, tap to rename, and “＋ Add sensor” adds any sensor from Home Assistant.
+
+**Fixed**
+- Pop-ups (e.g. adding devices to a room) no longer run off the screen when Panel is zoomed. In the add pop-up the title and search stay pinned at the top and only the list scrolls.
 
 ### 1.0.14 – 2026-11-29
 **Fixed**

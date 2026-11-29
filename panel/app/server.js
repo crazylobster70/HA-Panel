@@ -115,6 +115,7 @@ async function loadRegistry() {
     const devArea = {}, devInfo = {};
     (devices || []).forEach(d => { if (d.area_id) devArea[d.id] = d.area_id; devInfo[d.id] = { n: d.name_by_user || d.name || '', m: d.model || '' }; });
     const ent = {}, skip = {}, dev = {}, bdev = {}, bdevs = {};
+    const devAll = {}; // urządzenie → wszystkie jego encje (czujniki, które tylko mierzą)
     const devTS = {}; // urządzenie → device_tracker./sensor. (telefony osób)
     const devEnts = {}; // urządzenie → encje light./sensor. (pobór prądu i energia świateł)
     ((ents && ents.entities) || []).forEach(e => {
@@ -122,6 +123,7 @@ async function loadRegistry() {
       if (a) ent[e.ei] = a;
       if (e.ec != null || e.hb) skip[e.ei] = 1;
       if (e.di && /^camera\./.test(e.ei)) dev[e.ei] = e.di;
+      if (e.di) (devAll[e.di] = devAll[e.di] || []).push(e.ei);
       if (e.di && /^(device_tracker|sensor)\./.test(e.ei)) (devTS[e.di] = devTS[e.di] || []).push(e.ei);
       if (e.di && /^(light|sensor)\./.test(e.ei)) (devEnts[e.di] = devEnts[e.di] || []).push(e.ei);
       // urządzenia z baterią (ekran Baterie): encja → urządzenie, żeby pokazać jedno urządzenie raz
@@ -132,7 +134,11 @@ async function loadRegistry() {
     // telefon osoby: device_tracker → czujniki tego samego urządzenia (bateria, adres), niezależnie od nazw encji
     const tsens = {};
     Object.keys(devTS).forEach(k => { const L = devTS[k], T = L.filter(x => /^device_tracker\./.test(x)), Sn = L.filter(x => /^sensor\./.test(x)); T.forEach(t => { if (Sn.length) tsens[t] = Sn; }); });
-    reg = { name: (cfg && cfg.location_name) || '', areas: (areas || []).map(a => ({ id: a.area_id, name: a.name, icon: a.icon || '' })), ent, skip, dev, bdev, bdevs, lsens, tsens };
+    // czujniki klimatu pomieszczeń: urządzenia, które mają WYŁĄCZNIE encje sensor. (termometry/higrometry);
+    // odpadają czujniki drzwi, rolety, głowice, tablety itp. – liczone przy każdym odświeżeniu rejestru
+    const csens = [], csdev = {}, csdn = {};
+    Object.keys(devAll).forEach(d => { const L = devAll[d]; if (L.length && L.every(x => /^sensor\./.test(x))) { L.forEach(x => { csens.push(x); csdev[x] = d; }); if (devInfo[d]) csdn[d] = devInfo[d].n; } });
+    reg = { name: (cfg && cfg.location_name) || '', areas: (areas || []).map(a => ({ id: a.area_id, name: a.name, icon: a.icon || '' })), ent, skip, dev, bdev, bdevs, lsens, tsens, csens, csdev, csdn };
     log('Rejestr: pomieszczenia', reg.areas.length, 'encje z pomieszczeniem', Object.keys(ent).length);
     broadcast('registry', 1);
   } catch (e) { log('Nie mogę wczytać rejestru:', e.message); }
@@ -308,6 +314,16 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/layout' && req.method === 'GET') return json(res, 200, readLayout());
     if (p === '/api/registry') return json(res, 200, reg);
     if (p === '/api/layout/default') return json(res, 200, normalize(JSON.parse(fs.readFileSync(DEFAULT_LAYOUT, 'utf8'))));
+    // ukryj/pokaż czujnik temperatury i wilgotności w pomieszczeniu (layout.climate.hidden[urządzenie])
+    if (p === '/api/climate/hide' && req.method === 'POST') {
+      const b = await body(req).catch(() => null);
+      if (!b || !/^[a-z0-9_.]{4,64}$/.test(b.dev || '')) return json(res, 400, { error: 'Złe urządzenie' });
+      const l = readLayout(); l.climate = l.climate || {}; l.climate.hidden = l.climate.hidden || {};
+      if (b.hidden === false) delete l.climate.hidden[b.dev]; else l.climate.hidden[b.dev] = 1;
+      snapshot(''); fs.writeFileSync(LAYOUT_FILE, JSON.stringify(normalize(l), null, 2));
+      broadcast('layout', { by: 'climate' });
+      return json(res, 200, { ok: true, hidden: l.climate.hidden });
+    }
     if (p === '/api/layout' && req.method === 'PUT') {
       const l = await body(req);
       if (!l || !Array.isArray(l.views) || !l.views.length) return json(res, 400, { error: 'Układ musi mieć co najmniej jedną twarz' });
