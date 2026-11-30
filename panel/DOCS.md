@@ -1,42 +1,6 @@
 # Panel – glass wall dashboard for Home Assistant
 
-🇵🇱 [Polski](#polski) · 🇬🇧 [English](#english)
-
----
-
-## Polski
-
-**Panel** to App (dodatek) do Home Assistanta: szklany dashboard na tablet ścienny w stylu iOS. Wszystko ustawiasz palcem na tablecie, bez YAML-a. Interfejs jest po polsku i po angielsku.
-
-### Co potrafi
-- **Twarze** (ekrany główne) z kaflami: pogoda, osoby, kamera/dzwonek, termostat, światła, drzwi i okna, energia, baterie, system, alarm, kamery, pomieszczenia, auta, kosze i wiele innych.
-- **Każdy kafel otwiera swoją stronę**: Dom z pomieszczeniami, Światła, Drzwi i okna, Baterie, Alarm z klawiaturą, System, Kamery (z edycją i przeciąganiem), pełna pogoda godzinowa i na 7 dni.
-- **Edycja dotykiem**: przytrzymaj kafel, żeby przestawiać, zmieniać rozmiar, nazwę, ikonę (siatka, ponad 7000 ikon Material Design, emoji albo własny obrazek), wielkość ikony, dolny napis i wyrównanie.
-- **Mini-aplikacje**: Muzyka (Music Assistant: biblioteka, wyszukiwanie, sterowanie), Zegar (zegar światowy, budziki, minutniki), Przypomnienia (listy zadań), Pogoda.
-- **Tablet ścienny**: zegar nocny, wygaszacz z zegarem, dzwonek na cały ekran (z dźwiękiem), tryb kiosku (ukrywa pasek boczny HA), żywsze kolory dla tanich ekranów, samouczek gestów.
-- **Podstrony**: Energia (np. Octopus), samochody (zasięg, ładowanie, opony, mapa OpenStreetMap), puste strony do własnych kafli.
-- Działa na tablecie, telefonie i komputerze, układ sam dopasowuje się do ekranu.
-
-### Instalacja
-1. W Home Assistant: **Ustawienia → Apps → App Store → ⋮ → Repozytoria**.
-2. Dodaj adres tego repozytorium: `https://github.com/crazylobster70/ha-panel`.
-3. Znajdź **Panel**, wybierz **Zainstaluj**, a potem **Uruchom**. Włącz **Pokaż na pasku bocznym**.
-4. Otwórz **Panel** z paska bocznego.
-
-**Bez GitHuba (plik ZIP):** rozpakuj paczkę i skopiuj folder `panel` do udziału `addons` (App **Samba share** albo **File editor**), tak żeby powstał plik `addons/panel/config.yaml`. Potem **App Store → ⋮ → Sprawdź aktualizacje**: Panel pojawi się w sekcji **Local apps**.
-
-### Pierwsze uruchomienie
-Panel sam dobiera układ do Twojego Home Assistanta: dodaje pogodę, osoby (do trzech), kamerę dzwonka, termostat, alarm i kamery, o ile je masz, oraz kafle zbiorcze (światła, drzwi i okna, energia, pomieszczenia, baterie, system). Resztę ustawiasz palcem:
-- **Przytrzymaj kafel**: edycja (rozmiar, kolejność, ⚙ ustawienia, usuwanie).
-- **Przytrzymaj tło**: galeria twarzy (nowe ekrany, tapety, kolumny).
-- **Przesuń od dołu w górę**: menu aplikacji i **Ustawienia** (język, kolory, tryb kiosku, wygaszacz i zegar nocny, dzwonek).
-
-Układ zapisuje się w `addon_configs/<slug>_panel/layout.json` i jest wspólny dla wszystkich ekranów. Ustawienia wyświetlania (język, wygaszacz, kolory, kiosk) są osobne dla każdego urządzenia.
-
-### Wymagania
-- Home Assistant OS lub Supervised (Apps).
-- Opcjonalnie: Music Assistant (aplikacja Muzyka), integracja kalendarza (kosze), Local To-do (Przypomnienia).
-- Mapa samochodu korzysta z OpenStreetMap, a ikony Material Design pobierają się raz przez Home Assistant. Oba wymagają dostępu do internetu.
+🇬🇧 [English](#english) · 🇵🇱 [Polski](#polski)
 
 ---
 
@@ -73,6 +37,42 @@ The layout is stored in `addon_configs/<slug>_panel/layout.json` and shared by a
 - Home Assistant OS or Supervised (Apps).
 - Optional: Music Assistant (Music app), a calendar integration (bins), Local To-do (Reminders).
 - The car map uses OpenStreetMap, and Material Design icons are fetched once through Home Assistant. Both need internet access.
+
+---
+
+## Polski
+
+**Panel** to App (dodatek) do Home Assistanta: szklany dashboard na tablet ścienny w stylu iOS. Wszystko ustawiasz palcem na tablecie, bez YAML-a. Interfejs jest po polsku i po angielsku.
+
+### Co potrafi
+- **Twarze** (ekrany główne) z kaflami: pogoda, osoby, kamera/dzwonek, termostat, światła, drzwi i okna, energia, baterie, system, alarm, kamery, pomieszczenia, auta, kosze i wiele innych.
+- **Każdy kafel otwiera swoją stronę**: Dom z pomieszczeniami, Światła, Drzwi i okna, Baterie, Alarm z klawiaturą, System, Kamery (z edycją i przeciąganiem), pełna pogoda godzinowa i na 7 dni.
+- **Edycja dotykiem**: przytrzymaj kafel, żeby przestawiać, zmieniać rozmiar, nazwę, ikonę (siatka, ponad 7000 ikon Material Design, emoji albo własny obrazek), wielkość ikony, dolny napis i wyrównanie.
+- **Mini-aplikacje**: Muzyka (Music Assistant: biblioteka, wyszukiwanie, sterowanie), Zegar (zegar światowy, budziki, minutniki), Przypomnienia (listy zadań), Pogoda.
+- **Tablet ścienny**: zegar nocny, wygaszacz z zegarem, dzwonek na cały ekran (z dźwiękiem), tryb kiosku (ukrywa pasek boczny HA), żywsze kolory dla tanich ekranów, samouczek gestów.
+- **Podstrony**: Energia (np. Octopus), samochody (zasięg, ładowanie, opony, mapa OpenStreetMap), puste strony do własnych kafli.
+- Działa na tablecie, telefonie i komputerze, układ sam dopasowuje się do ekranu.
+
+### Instalacja
+1. W Home Assistant: **Ustawienia → Apps → App Store → ⋮ → Repozytoria**.
+2. Dodaj adres tego repozytorium: `https://github.com/crazylobster70/ha-panel`.
+3. Znajdź **Panel**, wybierz **Zainstaluj**, a potem **Uruchom**. Włącz **Pokaż na pasku bocznym**.
+4. Otwórz **Panel** z paska bocznego.
+
+**Bez GitHuba (plik ZIP):** rozpakuj paczkę i skopiuj folder `panel` do udziału `addons` (App **Samba share** albo **File editor**), tak żeby powstał plik `addons/panel/config.yaml`. Potem **App Store → ⋮ → Sprawdź aktualizacje**: Panel pojawi się w sekcji **Local apps**.
+
+### Pierwsze uruchomienie
+Panel sam dobiera układ do Twojego Home Assistanta: dodaje pogodę, osoby (do trzech), kamerę dzwonka, termostat, alarm i kamery, o ile je masz, oraz kafle zbiorcze (światła, drzwi i okna, energia, pomieszczenia, baterie, system). Resztę ustawiasz palcem:
+- **Przytrzymaj kafel**: edycja (rozmiar, kolejność, ⚙ ustawienia, usuwanie).
+- **Przytrzymaj tło**: galeria twarzy (nowe ekrany, tapety, kolumny).
+- **Przesuń od dołu w górę**: menu aplikacji i **Ustawienia** (język, kolory, tryb kiosku, wygaszacz i zegar nocny, dzwonek).
+
+Układ zapisuje się w `addon_configs/<slug>_panel/layout.json` i jest wspólny dla wszystkich ekranów. Ustawienia wyświetlania (język, wygaszacz, kolory, kiosk) są osobne dla każdego urządzenia.
+
+### Wymagania
+- Home Assistant OS lub Supervised (Apps).
+- Opcjonalnie: Music Assistant (aplikacja Muzyka), integracja kalendarza (kosze), Local To-do (Przypomnienia).
+- Mapa samochodu korzysta z OpenStreetMap, a ikony Material Design pobierają się raz przez Home Assistant. Oba wymagają dostępu do internetu.
 
 ---
 

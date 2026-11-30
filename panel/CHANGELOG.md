@@ -1,136 +1,9 @@
-# Historia zmian / Changelog
+# Changelog / Historia zmian
 
-Każda wersja opisuje, co nowego wnosi (**Nowe**), co się zmieniło (**Zmiany**) i co naprawiono (**Poprawki**).
 Each release lists what is new (**Added**), what changed (**Changed**) and what was fixed (**Fixed**).
+Każda wersja opisuje, co nowego wnosi (**Nowe**), co się zmieniło (**Zmiany**) i co naprawiono (**Poprawki**).
 
-🇵🇱 [Polski](#polski) · 🇬🇧 [English](#english)
-
----
-
-## Polski
-
-### 1.0.17 – 29.11.2026
-**Nowe**
-- Ekran Światła: przycisk **Włącz wszystkie** (z potwierdzeniem), obok **Zgaś wszystkie**.
-
-### 1.0.16 – 29.11.2026
-**Zmiany**
-- Baterie: czujniki i piloty są pokazane jako kafelki z dużym procentem, tak jak tablety i telefony, zamiast listy.
-
-### 1.0.15 – 29.11.2026
-**Nowe**
-- Pomieszczenie: po wejściu w pokój na górze widać temperaturę i wilgotność. Panel bierze je tylko z czujników, które wyłącznie mierzą (termometry i higrometry), a pomija temperatury z czujników drzwi, rolet, głowic itp. Nowy albo wymieniony czujnik pojawia się sam po przypisaniu do pomieszczenia. Gdy czujników jest kilka, Panel pokazuje średnią. W trybie edycji pomieszczenia można ukryć czujnik, który nie mierzy temperatury pokoju.
-- Alarm: edycja czujników jak w pomieszczeniach – kafelki się kiwają, przeciągnięcie zmienia kolejność, „−” ukrywa czujnik, dotknięcie zmienia nazwę, „＋ Dodaj czujnik” dodaje dowolny czujnik z Home Assistanta.
-
-**Poprawki**
-- Okienka (np. dodawanie urządzeń do pomieszczenia) nie wychodzą już poza ekran, gdy Panel jest powiększony. W okienku dodawania tytuł i wyszukiwarka są przypięte u góry, a przewija się tylko lista.
-
-### 1.0.14 – 29.11.2026
-**Poprawki**
-- Kafel osoby: bateria telefonu, stan ładowania i adres są szukane w urządzeniu telefonu, a nie po nazwie encji. Działa to dla każdego telefonu, także gdy nazwy czujników różnią się od nazwy trackera (np. iPhone). W okienku osoby widać też, czy telefon się ładuje.
-
-### 1.0.13 – 29.11.2026
-**Nowe**
-- Włączone światła z pomiarem prądu (np. Shelly) pokazują na kafelku pobór w watach i zużycie w tym miesiącu, na ekranie Światła i w pomieszczeniach na ekranie Dom.
-- Ekran Światła: na górze łączny pobór włączonych świateł i zużycie wszystkich świateł od początku miesiąca.
-
-**Poprawki**
-- Liczba zapalonych świateł jest taka sama na kaflu, ekranie Dom, twarzy Zdjęcia i ekranie Światła. Nie liczą się diody LED urządzeń sieciowych, ekrany tabletów ani grupy świateł.
-- Kafel Światła liczy też światła, których nie ma na jego liście.
-- Ekran Światła: światło spoza listy kafla trafia do pomieszczenia z kafla zamiast tworzyć drugie o podobnej nazwie. Niedostępne światła spoza listy nie są pokazywane.
-
-### 1.0.12 – 19.11.2026
-**Poprawki**
-- Kafle na ekranach wyższych niż 16:10 (np. iPad) nie są już wyciągnięte w górę – zachowują proporcje jak na tablecie 16:10, a wolne miejsce rozkłada się równo nad i pod kaflami.
-
-### 1.0.11 – 18.11.2026
-**Poprawki**
-- Baterie: lista pokazuje znowu wszystkie czujniki i tablety (baterie oznaczone w HA jako „diagnostyczne” były pomijane) i nie pokazuje baterii auta.
-
-### 1.0.10 – 18.11.2026
-**Nowe**
-- Strona **Baterie**: przycisk **Edytuj** – zmiana nazwy urządzenia, ukrywanie (ukryte nie liczą się na kafelku ani w alertach) i wybór progu wymiany baterii (10–30%).
-- Sekcja **Tablety i telefony** – procent, „Ładuje się” i pomieszczenie. Ten sam tablet zapisany w HA dwa razy (aplikacja HA i kiosk) pokazuje się raz, ze świeższym odczytem.
-
-**Zmiany**
-- Czujniki i piloty w dwóch równych kolumnach, posortowane od najsłabszej baterii; jedno urządzenie = jedna pozycja (koniec z kilkoma bateriami tego samego auta).
-- Auta nie pojawiają się na liście baterii – mają własne strony.
-- Ładujący się tablet lub telefon nie wywołuje alertu „Słaba bateria”.
-- Dotknięcie kafla Baterie otwiera pełną stronę Baterie.
-
-### 1.0.9 – 18.11.2026
-**Nowe**
-- Kafel **Pogoda – prognoza** (jak w Rehome, przezroczyste szkło): temperatura teraz, opis, maks./min., prognoza godzinowa i na kolejne dni z kolorowymi paskami. Sam dopasowuje się do rozmiaru – na szerokim, niskim kafelku układa się w dwie kolumny i zawsze pokazuje tylko to, co mieści się w całości.
-
-**Poprawki**
-- Telefon: tapeta jest na całym przewijanym ekranie (wcześniej niżej robiło się czarne tło albo tapeta się powtarzała).
-
-### 1.0.8 – 18.11.2026
-**Nowe**
-- Ustawienia → **Zdjęcia**: album Panelu w mediach Home Assistanta (folder Panel – widać go też w przeglądarce mediów HA). Dodawanie zdjęć z tego urządzenia, z telefonu (kod QR – telefon od razu wysyła zdjęcia) i z folderu www Home Assistanta. Miniatury z usuwaniem i wybór, co pokazuje twarz Zdjęcia (zdjęcia Panelu, folder www albo wszystkie).
-- Ustawienia → **Tło**: te same trzy sposoby wyboru własnego tła – z tego urządzenia, z telefonu (kod QR) oraz ze zdjęć Panelu lub folderu www.
-
-**Zmiany**
-- Twarz Zdjęcia nie pokazuje już ikon i obrazków wgranych do kafli – tylko zdjęcia z albumu i folderu www.
-
-### 1.0.7 – 18.11.2026
-**Nowe**
-- **Paski z alertami** na górze ekranu – pokazują się tylko, gdy coś wymaga uwagi: drzwi lub okno otwarte za długo, słaba bateria w czujniku, auto naładowane, alarm uzbrojony na „wyjście”, a ktoś jest w domu. Dotknięcie otwiera szczegóły, × chowa alert do następnej zmiany. Ustawienia → Alerty.
-- **Historia układu** – Panel zapisuje kopię układu przed każdą zmianą (ostatnie 40) i pozwala ją przywrócić. Ustawienia → Historia układu.
-- **Budzenie ruchem** – przełącznik „Budź ruchem przed tabletem”: czujnik ruchu tego tabletu chowa wygaszacz z zegarem. Tablet sam rozpoznaje swój czujnik (aplikacja Kiosk). Ustawienia → Wygaszacz i zegar nocny.
-- **Własne tło** – zdjęcie z telefonu lub komputera jako tapeta twarzy. Ustawienia → Tło.
-- **Szklaność kafli** – suwak od „Przezroczyste” do „Mleczne”. Ustawienia → Tło.
-
-**Zmiany**
-- Kosz czekający na potwierdzenie ma jasne tło jak zapalony kafel (ikona dalej miga).
-
-### 1.0.6 – 17.11.2026
-**Nowe**
-- Kafel **Zdjęcie**: pole **Własne zdjęcie** – wgrywasz zdjęcie z telefonu lub komputera, wybierasz z folderu www albo zdjęcie z HA. Do tego podpis na dole kafla i dopasowanie („Wypełnij kafel” / „Pokaż całe zdjęcie”). Dotknięcie kafla otwiera zdjęcie w powiększeniu.
-- Kafel **Osoba**: pole **Własne zdjęcie** – pokazuje się w kółku zamiast zdjęcia z Home Assistant.
-
-### 1.0.5 – 17.11.2026
-**Nowe**
-- Ustawienia → Tło: przełącznik **Tylko na tym ekranie** – telefon, tablet czy komputer może mieć własną tapetę, a pozostałe ekrany zostają przy wspólnej. Po wyłączeniu ekran wraca do wspólnej tapety.
-
-### 1.0.4 – 17.11.2026
-**Nowe**
-- Kafel auta: opcja **Wielkość zdjęcia (%)** w edytorze kafla – możesz ręcznie powiększyć lub zmniejszyć zdjęcie auta.
-
-**Poprawki**
-- Zdjęcia aut mają podobną wielkość: wyższe (mniej panoramiczne) zdjęcia są automatycznie zmniejszane, więc nie wchodzą już pod nazwę auta.
-
-### 1.0.3 – 17.11.2026
-**Zmiany**
-- Kafel koszy: przypomnienie „dotknij, gdy wystawiony” pokazuje się od 17:00 w dniu wystawiania (przy myciu od 17:00 dzień wcześniej), czyli wtedy, gdy potwierdzenie jest kasowane.
-- Ikona kosza miga, dopóki nie potwierdzisz.
-
-**Poprawki**
-- Stare potwierdzenie z poprzedniego tygodnia nie pokazuje się już jako „✓ wystawiony”.
-- Napisy na kaflu koszy („jutro”, „dziś” itd.) są tłumaczone na angielski.
-
-### 1.0.2 – 17.11.2026
-**Nowe**
-- Telefon: przyciski **Aplikacje** i **Ustawienia** w prawym górnym rogu strony głównej.
-- Telefon: przycisk ⚙ w trybie edycji.
-
-**Zmiany**
-- Telefon: ustawienia na cały ekran – najpierw lista kategorii, potem kategoria ze strzałką ‹ do powrotu.
-
-**Poprawki**
-- Na iPhonie przytrzymanie palcem nie otwiera już systemowego menu kopiowania.
-- Pasek edycji na telefonie nie zasłania kafli.
-
-### 1.0.1 – 17.11.2026
-**Nowe**
-- Ekran Dom: przycisk **⇅ Kolejność** – ustawiasz kolejność pomieszczeń strzałkami ▲ ▼. Kolejność zapisuje się od razu i jest wspólna dla wszystkich ekranów.
-
-### 1.0.0 – 15.11.2026
-**Nowe**
-- Pierwsze publiczne wydanie: szklany dashboard ścienny z twarzami, stronami kafli, edycją dotykiem, własnymi ikonami,
-  mini aplikacjami (Muzyka, Zegar, Przypomnienia, Pogoda), zegarem nocnym, wygaszaczem, dzwonkiem na cały ekran,
-  trybem kiosku oraz wersją polską i angielską.
-- Automatyczny układ startowy na podstawie encji w Twoim Home Assistant.
+🇬🇧 [English](#english) · 🇵🇱 [Polski](#polski)
 
 ---
 
@@ -258,3 +131,130 @@ Each release lists what is new (**Added**), what changed (**Changed**) and what 
   mini apps (Music, Clock, Reminders, Weather), night clock, screensaver, full-screen doorbell,
   kiosk mode, Polish and English UI.
 - Automatic starting layout based on the entities in your Home Assistant.
+
+---
+
+## Polski
+
+### 1.0.17 – 29.11.2026
+**Nowe**
+- Ekran Światła: przycisk **Włącz wszystkie** (z potwierdzeniem), obok **Zgaś wszystkie**.
+
+### 1.0.16 – 29.11.2026
+**Zmiany**
+- Baterie: czujniki i piloty są pokazane jako kafelki z dużym procentem, tak jak tablety i telefony, zamiast listy.
+
+### 1.0.15 – 29.11.2026
+**Nowe**
+- Pomieszczenie: po wejściu w pokój na górze widać temperaturę i wilgotność. Panel bierze je tylko z czujników, które wyłącznie mierzą (termometry i higrometry), a pomija temperatury z czujników drzwi, rolet, głowic itp. Nowy albo wymieniony czujnik pojawia się sam po przypisaniu do pomieszczenia. Gdy czujników jest kilka, Panel pokazuje średnią. W trybie edycji pomieszczenia można ukryć czujnik, który nie mierzy temperatury pokoju.
+- Alarm: edycja czujników jak w pomieszczeniach – kafelki się kiwają, przeciągnięcie zmienia kolejność, „−” ukrywa czujnik, dotknięcie zmienia nazwę, „＋ Dodaj czujnik” dodaje dowolny czujnik z Home Assistanta.
+
+**Poprawki**
+- Okienka (np. dodawanie urządzeń do pomieszczenia) nie wychodzą już poza ekran, gdy Panel jest powiększony. W okienku dodawania tytuł i wyszukiwarka są przypięte u góry, a przewija się tylko lista.
+
+### 1.0.14 – 29.11.2026
+**Poprawki**
+- Kafel osoby: bateria telefonu, stan ładowania i adres są szukane w urządzeniu telefonu, a nie po nazwie encji. Działa to dla każdego telefonu, także gdy nazwy czujników różnią się od nazwy trackera (np. iPhone). W okienku osoby widać też, czy telefon się ładuje.
+
+### 1.0.13 – 29.11.2026
+**Nowe**
+- Włączone światła z pomiarem prądu (np. Shelly) pokazują na kafelku pobór w watach i zużycie w tym miesiącu, na ekranie Światła i w pomieszczeniach na ekranie Dom.
+- Ekran Światła: na górze łączny pobór włączonych świateł i zużycie wszystkich świateł od początku miesiąca.
+
+**Poprawki**
+- Liczba zapalonych świateł jest taka sama na kaflu, ekranie Dom, twarzy Zdjęcia i ekranie Światła. Nie liczą się diody LED urządzeń sieciowych, ekrany tabletów ani grupy świateł.
+- Kafel Światła liczy też światła, których nie ma na jego liście.
+- Ekran Światła: światło spoza listy kafla trafia do pomieszczenia z kafla zamiast tworzyć drugie o podobnej nazwie. Niedostępne światła spoza listy nie są pokazywane.
+
+### 1.0.12 – 19.11.2026
+**Poprawki**
+- Kafle na ekranach wyższych niż 16:10 (np. iPad) nie są już wyciągnięte w górę – zachowują proporcje jak na tablecie 16:10, a wolne miejsce rozkłada się równo nad i pod kaflami.
+
+### 1.0.11 – 18.11.2026
+**Poprawki**
+- Baterie: lista pokazuje znowu wszystkie czujniki i tablety (baterie oznaczone w HA jako „diagnostyczne” były pomijane) i nie pokazuje baterii auta.
+
+### 1.0.10 – 18.11.2026
+**Nowe**
+- Strona **Baterie**: przycisk **Edytuj** – zmiana nazwy urządzenia, ukrywanie (ukryte nie liczą się na kafelku ani w alertach) i wybór progu wymiany baterii (10–30%).
+- Sekcja **Tablety i telefony** – procent, „Ładuje się” i pomieszczenie. Ten sam tablet zapisany w HA dwa razy (aplikacja HA i kiosk) pokazuje się raz, ze świeższym odczytem.
+
+**Zmiany**
+- Czujniki i piloty w dwóch równych kolumnach, posortowane od najsłabszej baterii; jedno urządzenie = jedna pozycja (koniec z kilkoma bateriami tego samego auta).
+- Auta nie pojawiają się na liście baterii – mają własne strony.
+- Ładujący się tablet lub telefon nie wywołuje alertu „Słaba bateria”.
+- Dotknięcie kafla Baterie otwiera pełną stronę Baterie.
+
+### 1.0.9 – 18.11.2026
+**Nowe**
+- Kafel **Pogoda – prognoza** (jak w Rehome, przezroczyste szkło): temperatura teraz, opis, maks./min., prognoza godzinowa i na kolejne dni z kolorowymi paskami. Sam dopasowuje się do rozmiaru – na szerokim, niskim kafelku układa się w dwie kolumny i zawsze pokazuje tylko to, co mieści się w całości.
+
+**Poprawki**
+- Telefon: tapeta jest na całym przewijanym ekranie (wcześniej niżej robiło się czarne tło albo tapeta się powtarzała).
+
+### 1.0.8 – 18.11.2026
+**Nowe**
+- Ustawienia → **Zdjęcia**: album Panelu w mediach Home Assistanta (folder Panel – widać go też w przeglądarce mediów HA). Dodawanie zdjęć z tego urządzenia, z telefonu (kod QR – telefon od razu wysyła zdjęcia) i z folderu www Home Assistanta. Miniatury z usuwaniem i wybór, co pokazuje twarz Zdjęcia (zdjęcia Panelu, folder www albo wszystkie).
+- Ustawienia → **Tło**: te same trzy sposoby wyboru własnego tła – z tego urządzenia, z telefonu (kod QR) oraz ze zdjęć Panelu lub folderu www.
+
+**Zmiany**
+- Twarz Zdjęcia nie pokazuje już ikon i obrazków wgranych do kafli – tylko zdjęcia z albumu i folderu www.
+
+### 1.0.7 – 18.11.2026
+**Nowe**
+- **Paski z alertami** na górze ekranu – pokazują się tylko, gdy coś wymaga uwagi: drzwi lub okno otwarte za długo, słaba bateria w czujniku, auto naładowane, alarm uzbrojony na „wyjście”, a ktoś jest w domu. Dotknięcie otwiera szczegóły, × chowa alert do następnej zmiany. Ustawienia → Alerty.
+- **Historia układu** – Panel zapisuje kopię układu przed każdą zmianą (ostatnie 40) i pozwala ją przywrócić. Ustawienia → Historia układu.
+- **Budzenie ruchem** – przełącznik „Budź ruchem przed tabletem”: czujnik ruchu tego tabletu chowa wygaszacz z zegarem. Tablet sam rozpoznaje swój czujnik (aplikacja Kiosk). Ustawienia → Wygaszacz i zegar nocny.
+- **Własne tło** – zdjęcie z telefonu lub komputera jako tapeta twarzy. Ustawienia → Tło.
+- **Szklaność kafli** – suwak od „Przezroczyste” do „Mleczne”. Ustawienia → Tło.
+
+**Zmiany**
+- Kosz czekający na potwierdzenie ma jasne tło jak zapalony kafel (ikona dalej miga).
+
+### 1.0.6 – 17.11.2026
+**Nowe**
+- Kafel **Zdjęcie**: pole **Własne zdjęcie** – wgrywasz zdjęcie z telefonu lub komputera, wybierasz z folderu www albo zdjęcie z HA. Do tego podpis na dole kafla i dopasowanie („Wypełnij kafel” / „Pokaż całe zdjęcie”). Dotknięcie kafla otwiera zdjęcie w powiększeniu.
+- Kafel **Osoba**: pole **Własne zdjęcie** – pokazuje się w kółku zamiast zdjęcia z Home Assistant.
+
+### 1.0.5 – 17.11.2026
+**Nowe**
+- Ustawienia → Tło: przełącznik **Tylko na tym ekranie** – telefon, tablet czy komputer może mieć własną tapetę, a pozostałe ekrany zostają przy wspólnej. Po wyłączeniu ekran wraca do wspólnej tapety.
+
+### 1.0.4 – 17.11.2026
+**Nowe**
+- Kafel auta: opcja **Wielkość zdjęcia (%)** w edytorze kafla – możesz ręcznie powiększyć lub zmniejszyć zdjęcie auta.
+
+**Poprawki**
+- Zdjęcia aut mają podobną wielkość: wyższe (mniej panoramiczne) zdjęcia są automatycznie zmniejszane, więc nie wchodzą już pod nazwę auta.
+
+### 1.0.3 – 17.11.2026
+**Zmiany**
+- Kafel koszy: przypomnienie „dotknij, gdy wystawiony” pokazuje się od 17:00 w dniu wystawiania (przy myciu od 17:00 dzień wcześniej), czyli wtedy, gdy potwierdzenie jest kasowane.
+- Ikona kosza miga, dopóki nie potwierdzisz.
+
+**Poprawki**
+- Stare potwierdzenie z poprzedniego tygodnia nie pokazuje się już jako „✓ wystawiony”.
+- Napisy na kaflu koszy („jutro”, „dziś” itd.) są tłumaczone na angielski.
+
+### 1.0.2 – 17.11.2026
+**Nowe**
+- Telefon: przyciski **Aplikacje** i **Ustawienia** w prawym górnym rogu strony głównej.
+- Telefon: przycisk ⚙ w trybie edycji.
+
+**Zmiany**
+- Telefon: ustawienia na cały ekran – najpierw lista kategorii, potem kategoria ze strzałką ‹ do powrotu.
+
+**Poprawki**
+- Na iPhonie przytrzymanie palcem nie otwiera już systemowego menu kopiowania.
+- Pasek edycji na telefonie nie zasłania kafli.
+
+### 1.0.1 – 17.11.2026
+**Nowe**
+- Ekran Dom: przycisk **⇅ Kolejność** – ustawiasz kolejność pomieszczeń strzałkami ▲ ▼. Kolejność zapisuje się od razu i jest wspólna dla wszystkich ekranów.
+
+### 1.0.0 – 15.11.2026
+**Nowe**
+- Pierwsze publiczne wydanie: szklany dashboard ścienny z twarzami, stronami kafli, edycją dotykiem, własnymi ikonami,
+  mini aplikacjami (Muzyka, Zegar, Przypomnienia, Pogoda), zegarem nocnym, wygaszaczem, dzwonkiem na cały ekran,
+  trybem kiosku oraz wersją polską i angielską.
+- Automatyczny układ startowy na podstawie encji w Twoim Home Assistant.
