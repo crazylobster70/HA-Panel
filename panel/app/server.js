@@ -138,7 +138,17 @@ async function loadRegistry() {
     // odpadają czujniki drzwi, rolety, głowice, tablety itp. – liczone przy każdym odświeżeniu rejestru
     const csens = [], csdev = {}, csdn = {};
     Object.keys(devAll).forEach(d => { const L = devAll[d]; if (L.length && L.every(x => /^sensor\./.test(x))) { L.forEach(x => { csens.push(x); csdev[x] = d; }); if (devInfo[d]) csdn[d] = devInfo[d].n; } });
-    reg = { name: (cfg && cfg.location_name) || '', areas: (areas || []).map(a => ({ id: a.area_id, name: a.name, icon: a.icon || '' })), ent, skip, dev, bdev, bdevs, lsens, tsens, csens, csdev, csdn };
+    // 0.9.55: głowice termostatyczne na grzejnikach (zakładka „Głowice grzejników” na ekranie Dom).
+    // Encja climate. jest głowicą, gdy jej urządzenie ma encje zaworu/kalibracji/okna albo nazwa wskazuje grzejnik;
+    // liczone przy każdym odświeżeniu rejestru, więc nowa głowica pojawia się sama.
+    const TRV_DEV = /valve|zawor|zawór|window_open|open_window|calibrat|frost_protect|radiator|trv/i, TRV_NAME = /grzejnik|radiator|trv|glowic|głowic/i;
+    const trv = [];
+    ((ents && ents.entities) || []).forEach(e => {
+      if (!/^climate\./.test(e.ei)) return;
+      const L = (e.di && devAll[e.di]) || [];
+      if (TRV_NAME.test(e.ei) || L.some(x => x !== e.ei && TRV_DEV.test(x))) trv.push(e.ei);
+    });
+    reg = { name: (cfg && cfg.location_name) || '', areas: (areas || []).map(a => ({ id: a.area_id, name: a.name, icon: a.icon || '' })), ent, skip, dev, bdev, bdevs, lsens, tsens, csens, csdev, csdn, trv };
     log('Rejestr: pomieszczenia', reg.areas.length, 'encje z pomieszczeniem', Object.keys(ent).length);
     broadcast('registry', 1);
   } catch (e) { log('Nie mogę wczytać rejestru:', e.message); }

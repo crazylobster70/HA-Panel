@@ -14,6 +14,8 @@
 
   // ---------- ikony (24×24, linia) ----------
   var IC = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
     bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
     power: '<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>',
     plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
@@ -235,7 +237,7 @@
   // ---------- Dom ----------
   SCREENS.home = function (arg) {
     var rooms = roomList(), filter = arg && arg.room, html = '';
-    var th = firstTile('thermostat'), clim = th && th.entity || P.ids().filter(function (e) { return e.indexOf('climate.') === 0; })[0];
+    var th = firstTile('heating') || firstTile('thermostat'), clim = th && th.entity || P.ids().filter(function (e) { return e.indexOf('climate.') === 0; })[0];
     var lightsOn = lightsOnList().length;
     var al = firstTile('alarm'), ale = al && al.entity;
     var opens = contactEnts().filter(function (e) { return isOpen(e); }).length;
@@ -281,6 +283,233 @@
     if (!rooms.length) html += '<div class="empty2">' + (REG.areas.length ? 'Brak urządzeń przypisanych do pomieszczeń.' : 'Wczytuję pomieszczenia z Home Assistant…') + '</div>';
     return { title: REG.name || 'Dom', html: html, after: camRefresh };
   };
+
+  // ---------- Ogrzewanie (0.9.56) ----------
+  // Główny termostat i wszystkie głowice na grzejnikach, pogrupowane po pomieszczeniach; obok każdej grupy
+  // temperatura z czujników pomieszczenia. Głowice wykrywa serwer (REG.trv), więc nowe pojawiają się same.
+  var HP = {}; // oczekujące nastawy: encja → { v, t }
+  function heatMain(arg) {
+    var t = (arg && arg.entity) ? null : (firstTile('heating') || firstTile('thermostat'));
+    return (arg && arg.entity) || (t && t.entity) || P.ids().filter(function (e) { return e.indexOf('climate.') === 0 && (REG.trv || []).indexOf(e) < 0 && !/mazda|bmw|ix3|_car_|vehicle/.test(e); })[0];
+  }
+  function heatCard(e, area, isMain) {
+    use(e);
+    var s = P.st(e), name = info(e, area).name;
+    if (!s || bad(s.state)) return '<div class="hcard unav" data-dev="' + e + '"><div class="hc-h"><b translate="no">' + esc(name) + '</b><small>' + (isMain ? 'Główny termostat' : 'Głowica') + '</small></div><div class="hc-big">–</div><div class="hc-f"><span class="hc-st">Brak odpowiedzi</span></div></div>';
+    var a = s.attributes || {}, off = s.state === 'off', heat = a.hvac_action === 'heating';
+    if (HP[e] && HP[e].sent) heatCheck(e);
+    var tg = HP[e] ? HP[e].v : parseFloat(a.temperature), cur = parseFloat(a.current_temperature);
+    var big = isNaN(tg) ? '–' : fmtNum(tg, tg % 1 === 0 ? 0 : 1);
+    // 0.9.64: temperatura pomieszczenia z jego czujników (średnia), a nie z głowicy, która mierzy tuż przy grzejniku;
+    // gdy w pomieszczeniu nie ma czujnika – odczyt głowicy z dopiskiem
+    var rc = !isMain && REG.ent[e] ? roomClimate(REG.ent[e]) : { t: [] }, rt = rc.t.length ? avgOf(rc.t) : null;
+    rc.t.forEach(use);
+    var sub = (isMain ? 'Główny termostat' : 'Głowica') + (rt != null ? ' · w pokoju ' + fmtNum(rt, 1) + '°' : (isNaN(cur) ? '' : ' · ' + fmtNum(cur, 1) + '°' + (isMain ? '' : ' (głowica)')));
+    var stat = off ? 'Wyłączony' : heat ? 'Grzeje' : 'Czeka';
+    return '<div class="hcard' + (heat && !off ? ' hheat' : '') + (off ? ' off' : '') + (isMain ? ' main' : '') + '">' +
+      '<div class="hc-h" data-dev="' + e + '"><b translate="no">' + esc(name) + '</b><small>' + sub + '</small></div>' +
+      '<div class="hc-big' + (HP[e] ? ' pend' : '') + '" data-dev="' + e + '">' + big + '<span>°</span></div>' +
+      '<div class="hc-f"><button class="hc-b" data-hstep="-1" data-he="' + e + '"' + (off ? ' disabled' : '') + '>−</button><span class="hc-st">' + stat + '</span>' +
+      '<button class="hc-b" data-hstep="1" data-he="' + e + '"' + (off ? ' disabled' : '') + '>+</button></div></div>';
+  }
+  // 0.9.62: temperatura docelowa pomieszczenia – pomocnik input_number.ogrzewanie_cel_* przypisany do pomieszczenia;
+  // automatyzacja w HA przepisuje ją na wszystkie głowice w tym pomieszczeniu
+  // 0.9.63: temperatura dzienna i nocna pomieszczenia – pomocniki input_number.ogrzewanie_cel_* (dzień)
+  // i input_number.ogrzewanie_noc_* (noc) przypisane do pomieszczenia; porę wyznacza harmonogram schedule.ogrzewanie_dzien
+  var HSCHED = 'schedule.ogrzewanie_dzien';
+  function heatGoal(aid, kind) {
+    if (!aid) return null;
+    var pre = 'input_number.ogrzewanie_' + (kind === 'noc' ? 'noc' : 'cel');
+    return P.ids().filter(function (e) { return e.indexOf(pre) === 0 && REG.ent[e] === aid; })[0] || null;
+  }
+  function heatIsDay() { var v = stv(HSCHED); return v == null ? null : v === 'on'; }
+  function hhmm(t) { var d = new Date(t); if (isNaN(d)) return ''; return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
+  function heatGoalCard(g, kind) {
+    if (!g) return '';
+    use(g); use(HSCHED);
+    if (HP[g] && HP[g].sent) heatCheck(g);
+    var v = HP[g] ? HP[g].v : num(g), day = heatIsDay(), night = kind === 'noc';
+    var active = day == null ? false : (night ? !day : day), nx = attr(HSCHED, 'next_event');
+    var sub = active ? 'teraz' : (nx ? 'od ' + hhmm(nx) : (night ? 'w nocy' : 'w dzień'));
+    return '<div class="hcard hgoal ' + (night ? 'night' : 'day') + (active ? ' act' : '') + '"><div class="hc-h" data-dev="' + g + '"><b>' + svg(night ? 'moon' : 'sun') + (night ? 'Noc' : 'Dzień') + '</b><small>' + sub + '</small></div>' +
+      '<div class="hc-big' + (HP[g] ? ' pend' : '') + '">' + (v == null ? '–' : fmtNum(v, v % 1 ? 1 : 0)) + '<span>°</span></div>' +
+      '<div class="hc-f"><button class="hc-b" data-hstep="-1" data-he="' + g + '">−</button><span class="hc-st">' + (active ? 'ustawione na głowicach' : '') + '</span><button class="hc-b" data-hstep="1" data-he="' + g + '">+</button></div></div>';
+  }
+  function heatTemp(aid) {
+    var c = aid ? roomClimate(aid) : { t: [], h: [] };
+    c.t.concat(c.h).forEach(use);
+    var tv = avgOf(c.t), hv = avgOf(c.h);
+    if (tv == null) return '<div class="hcard htemp none"><div class="hc-h"><b>Temperatura</b><small>w pomieszczeniu</small></div><div class="hc-big">–</div><div class="hc-f"><span class="hc-st">Brak czujnika w pomieszczeniu</span></div></div>';
+    return '<div class="hcard htemp" data-dev="' + c.t[0] + '"><div class="hc-h"><b>Temperatura</b><small>' + (c.t.length > 1 ? 'średnia z ' + c.t.length : 'w pomieszczeniu') + '</small></div>' +
+      '<div class="hc-big">' + fmtNum(tv, 1) + '<span>°</span></div>' +
+      '<div class="hc-f"><span class="hc-st">' + (hv != null ? svg('drop') + fmtNum(hv, 0) + '%' : '') + '</span></div></div>';
+  }
+  // edycja ekranu Ogrzewanie (0.9.59): layout.heating = { hide, add, order, avgOff }
+  var HE = false;
+  function heatCfg() { var l = P.layout(); return (l && l.heating) || {}; }
+  function saveHeat(fn) { P.change(function () { var l = P.layout(), h = l.heating = l.heating || {}; h.hide = h.hide || []; h.add = h.add || []; h.order = h.order || []; if (!h.avgOff) h.avgOff = heatAvgOff(); fn(h); }, false); }
+  // pomieszczenia bez wpływu na średnią w domu; domyślnie nieogrzewany strych/poddasze
+  function heatAvgOff() { var h = heatCfg(); if (h.avgOff) return h.avgOff; return REG.areas.filter(function (a) { return /strych|attic|loft|poddasze/i.test(a.id + ' ' + a.name); }).map(function (a) { return a.id; }); }
+  P.heatAvgOff = heatAvgOff;
+  function heatList(main) {
+    var h = heatCfg(), hide = h.hide || [], l = (main ? [main] : []);
+    (REG.trv || []).concat(h.add || []).forEach(function (e) { if (l.indexOf(e) < 0 && P.st(e) && !REG.skip[e]) l.push(e); });
+    return { shown: l.filter(function (e) { return hide.indexOf(e) < 0; }), hidden: l.filter(function (e) { return hide.indexOf(e) >= 0; }) };
+  }
+  P.heatList = function (main) { return heatList(main); };
+  function heatEditCard(e, area, isMain, hidden) {
+    use(e);
+    var name = info(e, area).name, a = (P.st(e) || {}).attributes || {}, cur = parseFloat(a.current_temperature), tg = parseFloat(a.temperature);
+    return '<div class="hcard edit' + (hidden ? ' hid' : '') + '"><div class="hc-h"><b translate="no">' + esc(name) + '</b><small>' + (isMain ? 'Główny termostat' : 'Głowica') + (hidden && area ? ' · <span translate="no">' + esc(area) + '</span>' : '') + '</small></div>' +
+      '<div class="hc-big">' + (isNaN(tg) ? '–' : fmtNum(tg, tg % 1 ? 1 : 0)) + '<span>°</span></div>' +
+      '<div class="hc-f"><span class="hc-st">' + (isNaN(cur) ? '' : fmtNum(cur, 1) + '°') + '</span><button class="rbtn' + (hidden ? ' blue' : '') + '" data-hact="' + (hidden ? 'show' : 'hide') + '" data-r="' + e + '">' + (hidden ? 'Pokaż' : 'Ukryj') + '</button></div></div>';
+  }
+  function heatEditTemp(aid, inAvg, tHid) {
+    var devs = aid ? roomClimateDevs(aid) : [];
+    devs.forEach(function (x) { x.t.forEach(use); });
+    return '<div class="hcard htemp edit' + (tHid ? ' hid' : '') + '"><div class="hc-h hc-hrow"><span><b>Temperatura</b><small>' + (tHid ? 'kafelek ukryty' : 'czujniki w pomieszczeniu') + '</small></span>' +
+      (aid ? '<button class="rbtn' + (tHid ? ' blue' : '') + '" data-hact="ttile" data-r="' + aid + '">' + (tHid ? 'Pokaż' : 'Ukryj') + '</button>' : '') + '</div>' +
+      '<div class="hsens">' + (devs.length ? devs.map(function (x) {
+        var v = x.t[0] && num(x.t[0]) != null ? fmtNum(num(x.t[0]), 1) + '°' : '';
+        return '<div class="hsrow' + (x.hidden ? ' off' : '') + '"><span translate="no">' + esc(x.name) + (v ? ' <small>' + v + '</small>' : '') + '</span><button class="rbtn' + (x.hidden ? ' blue' : '') + '" data-hact="sens" data-r="' + esc(x.d) + '">' + (x.hidden ? 'Pokaż' : 'Ukryj') + '</button></div>';
+      }).join('') : '<div class="small">Brak czujnika w pomieszczeniu</div>') + '</div>' +
+      (aid ? '<button class="rbtn' + (inAvg ? '' : ' blue') + ' havg" data-hact="avg" data-r="' + aid + '">' + (inAvg ? '✓ Liczy się do średniej w domu' : 'Nie liczy się do średniej w domu') + '</button>' : '') + '</div>';
+  }
+  // 0.9.67: pomieszczenie grzeje, gdy jego temperatura (z czujnika w pokoju, a bez czujnika z głowicy)
+  // jest o 0,3° poniżej nastawy głowicy albo głowica sama zgłasza grzanie – ta sama zasada co
+  // binary_sensor.ogrzewanie_zapotrzebowanie_na_cieplo, który włącza kocioł
+  function heatRoomOn(aid, ents) {
+    var rc = aid && aid !== '_none' ? roomClimate(aid) : { t: [] }, rt = rc.t.length ? avgOf(rc.t) : null;
+    return ents.some(function (e) {
+      var s = P.st(e); if (!s || s.state !== 'heat') return false;
+      var a = s.attributes || {}, t = parseFloat(a.temperature); if (isNaN(t)) return false;
+      if (rt != null) return rt < t - 0.3;
+      var c = parseFloat(a.current_temperature);
+      return a.hvac_action === 'heating' || (!isNaN(c) && c < t - 0.3);
+    });
+  }
+  // lista nazw pomieszczeń, w których teraz grzeje (do kafla Ogrzewanie na stronie głównej)
+  P.heatRooms = function (main) {
+    var by = {}, out = [];
+    heatList(main).shown.forEach(function (e) { if (e === main) return; var a = REG.ent[e] || '_none'; (by[a] = by[a] || []).push(e); });
+    Object.keys(by).forEach(function (a) { if (heatRoomOn(a, by[a])) out.push(a === '_none' ? 'Bez pomieszczenia' : areaName(a) || a); });
+    return out;
+  };
+  SCREENS.heating = function (arg) {
+    var EN = window.I18N && I18N.en, title = EN ? 'Heating' : 'Ogrzewanie';
+    var main = heatMain(arg), hl = heatList(main), h = heatCfg(), off = heatAvgOff(), tOff = h.tempOff || [];
+    var names = {}; REG.areas.forEach(function (a) { names[a.id] = a.name; });
+    var lo = (h.order && h.order.length ? h.order : ((P.layout() && P.layout().roomOrder) || [])), aord = REG.areas.map(function (a) { return a.id; });
+    var pos = function (id) { var i = lo.indexOf(id); return i >= 0 ? i : 1000 + (aord.indexOf(id) < 0 ? 999 : aord.indexOf(id)); };
+    var groups = {}, order = [];
+    var add = function (e) { var a = REG.ent[e] || '_none'; if (!groups[a]) { groups[a] = []; order.push(a); } groups[a].push(e); };
+    // 0.9.61: główny termostat to osobny kafel na górze, bez pomieszczenia
+    var mainArea = null, mainShown = main && hl.shown.indexOf(main) >= 0;
+    hl.shown.forEach(function (e) { if (e !== main) add(e); });
+    order.sort(function (x, y) { return (h.order && h.order.length ? 0 : (x === mainArea ? -1 : y === mainArea ? 1 : 0)) || pos(x) - pos(y); });
+    var dayNow = heatIsDay(), nxt = attr(HSCHED, 'next_event'); use(HSCHED);
+    var html = '<div class="sums">' + (dayNow == null ? '' : '<button class="sum' + (dayNow ? ' on' : '') + '" data-dev="' + HSCHED + '">' + svg(dayNow ? 'sun' : 'moon') + (dayNow ? 'Dzień' : 'Noc') + (nxt ? ' · ' + (dayNow ? 'noc od ' : 'dzień od ') + hhmm(nxt) : '') + '</button>') + (HE
+      ? '<button class="sum" data-hact="addp">＋ Dodaj</button><button class="sum" data-hact="reset">Przywróć</button><button class="sum blue" data-hact="done">Gotowe</button>'
+      : '<button class="sum" data-hact="edit">Edytuj</button>') + '</div>';
+    if (mainShown) html += '<div class="hgrid hmain">' + (HE ? heatEditCard(main, '', true) : heatCard(main, '', true)) + '</div>';
+    if (HE) html += '<div class="small" style="margin:0 4px 14px">Ukryj termostat, głowicę, kafelek temperatury albo czujnik, którego nie chcesz tu widzieć. Strzałkami zmienisz kolejność pomieszczeń. Przycisk przy temperaturze decyduje, czy pomieszczenie liczy się do średniej w domu na kaflu Ogrzewanie. Nowe głowice pojawiają się same.</div>';
+    order.forEach(function (a, i) {
+      var nm = a === '_none' ? 'Bez pomieszczenia' : (names[a] || a), inAvg = off.indexOf(a) < 0;
+      var list = groups[a].slice().sort(function (x, y) { return (x === main ? -1 : y === main ? 1 : 0) || info(x, nm).name.localeCompare(info(y, nm).name, 'pl'); });
+      var tools = HE ? '<span class="rtools"><button class="rbtn" data-hact="up" data-r="' + a + '"' + (i === 0 ? ' disabled' : '') + '>▲</button><button class="rbtn" data-hact="down" data-r="' + a + '"' + (i === order.length - 1 ? ' disabled' : '') + '>▼</button></span>' : '';
+      var on = !HE && heatRoomOn(a, list); list.forEach(use); if (a !== '_none') roomClimate(a).t.forEach(use);
+      html += section('<span class="hroom' + (on ? ' on' : '') + '" translate="no">' + (on ? svg('radiator') : '') + esc(nm) + (on ? '<small>grzeje</small>' : '') + '</span>' + tools, '<div class="hgrid">' + heatGoalCard(heatGoal(a === '_none' ? null : a, 'dzien'), 'dzien') + heatGoalCard(heatGoal(a === '_none' ? null : a, 'noc'), 'noc') +
+        (HE ? heatEditTemp(a === '_none' ? null : a, inAvg, tOff.indexOf(a) >= 0) : (tOff.indexOf(a) >= 0 ? '' : heatTemp(a === '_none' ? null : a))) +
+        list.map(function (e) { return HE ? heatEditCard(e, nm, e === main) : heatCard(e, nm, e === main); }).join('') + '</div>');
+    });
+    if (HE && hl.hidden.length) html += section('Ukryte', '<div class="hgrid">' + hl.hidden.map(function (e) { return heatEditCard(e, names[REG.ent[e]] || '', e === main, true); }).join('') + '</div>');
+    if (!order.length && !mainShown && !(HE && hl.hidden.length)) html += '<div class="empty2">Nie znalazłem termostatu ani głowic w Home Assistant.</div>';
+    return { title: title, html: html };
+  };
+  function heatAct(k, id) {
+    var top = stack[stack.length - 1], main = heatMain(top && top.arg);
+    if (k === 'edit') { HE = true; render(false); }
+    else if (k === 'done') { HE = false; render(true); }
+    else if (k === 'hide') saveHeat(function (h) { if (h.hide.indexOf(id) < 0) h.hide.push(id); });
+    else if (k === 'show') saveHeat(function (h) { h.hide = h.hide.filter(function (x) { return x !== id; }); });
+    else if (k === 'avg') saveHeat(function (h) { var i = h.avgOff.indexOf(id); if (i >= 0) h.avgOff.splice(i, 1); else h.avgOff.push(id); });
+    else if (k === 'ttile') saveHeat(function (h) { h.tempOff = h.tempOff || []; var i = h.tempOff.indexOf(id); if (i >= 0) h.tempOff.splice(i, 1); else h.tempOff.push(id); });
+    else if (k === 'sens') { roomAct('chide', id); return; }
+    else if (k === 'reset') { if (!confirm('Przywrócić domyślny wygląd ekranu Ogrzewanie (ukryte, dodane, kolejność i średnią)?')) return; P.change(function () { delete P.layout().heating; }, false); }
+    else if (k === 'up' || k === 'down') {
+      var ids = []; heatList(main).shown.forEach(function (e) { if (e === main) return; var a = REG.ent[e] || '_none'; if (ids.indexOf(a) < 0) ids.push(a); });
+      var cur = heatCfg().order || [], lo = cur.length ? cur : ((P.layout() && P.layout().roomOrder) || []), aord = REG.areas.map(function (a) { return a.id; });
+      var mainA = null;
+      var pos = function (x) { var i = lo.indexOf(x); return i >= 0 ? i : 1000 + aord.indexOf(x); };
+      ids.sort(function (x, y) { return (cur.length ? 0 : (x === mainA ? -1 : y === mainA ? 1 : 0)) || pos(x) - pos(y); });
+      var i = ids.indexOf(id), j = i + (k === 'up' ? -1 : 1);
+      if (i < 0 || j < 0 || j >= ids.length) return;
+      ids[i] = ids[j]; ids[j] = id;
+      saveHeat(function (h) { h.order = ids; });
+    }
+    else if (k === 'addp') return heatPicker(main);
+    render(true);
+  }
+  function heatPicker(main) {
+    var q = '';
+    var cand = function () {
+      var have = heatList(main).shown, ql = q.toLowerCase();
+      return P.ids().filter(function (e) {
+        if (e.indexOf('climate.') !== 0 || have.indexOf(e) >= 0) return false;
+        return !ql || e.toLowerCase().indexOf(ql) >= 0 || String(attr(e, 'friendly_name') || '').toLowerCase().indexOf(ql) >= 0;
+      });
+    };
+    var list = function () {
+      var c = cand();
+      return c.map(function (e) { var an = areaName(REG.ent[e]); return '<div class="lrow pick" data-pact="pick" data-e="' + e + '"><span><b translate="no">' + esc(attr(e, 'friendly_name') || e) + '</b><small translate="no">' + esc((an ? an + ' · ' : '') + e) + '</small></span><span>＋</span></div>'; }).join('') +
+        (c.length ? '' : '<div class="small">Nic nie pasuje</div>');
+    };
+    P.openPop(function () {
+      return '<div class="pick-head"><h2><span>Dodaj termostat lub głowicę</span><button class="x" data-close>×</button></h2><input class="inp" data-pin="hq" placeholder="Szukaj (nazwa lub encja)…" value="' + esc(q) + '"></div><div id="hpl" style="margin-top:10px">' + list() + '</div>';
+    }, { static: true, cls: 'editor', acts: { pick: function (el) {
+      var e = el.getAttribute('data-e');
+      saveHeat(function (h) { h.hide = h.hide.filter(function (x) { return x !== e; }); if (h.add.indexOf(e) < 0 && (REG.trv || []).indexOf(e) < 0 && e !== main) h.add.push(e); });
+      P.toast('Dodano: ' + (attr(e, 'friendly_name') || e)); var l = document.getElementById('hpl'); if (l) l.innerHTML = list(); render(true);
+    } }, inputs: { hq: function (el, evn) { if (evn !== 'input') return; q = el.value; var l = document.getElementById('hpl'); if (l) l.innerHTML = list(); } } });
+  }
+  // 0.9.68: nastawa czeka (HP), aż Home Assistant potwierdzi dokładnie tę wartość. Do tego czasu karta
+  // i okno urządzenia pokazują Twoją nastawę, a nie pośrednie odczyty z głowicy. Bez potwierdzenia
+  // po 20 s wysyłamy ją jeszcze raz, a po drugiej próbie pokazujemy komunikat.
+  function heatHaVal(e) { var goal = e.indexOf('input_number.') === 0; return goal ? num(e) : parseFloat(attr(e, 'temperature')); }
+  function heatSend(e) {
+    var h = HP[e]; if (!h) return;
+    var goal = e.indexOf('input_number.') === 0, v = h.v;
+    h.tries = (h.tries || 0) + 1; h.sent = Date.now();
+    (goal ? P.call('input_number', 'set_value', { value: v }, { entity_id: e }) : P.call('climate', 'set_temperature', { temperature: v }, { entity_id: e }))
+      .catch(function () { /* komunikat pokazuje P.call */ });
+    clearTimeout(h.w);
+    h.w = setTimeout(function () { heatCheck(e, true); }, 20000);
+  }
+  function heatCheck(e, timeout) {
+    var h = HP[e]; if (!h || !h.sent) return;
+    var hv = heatHaVal(e);
+    if (hv != null && !isNaN(hv) && Math.abs(hv - h.v) < 0.05) { clearTimeout(h.w); delete HP[e]; return true; }
+    if (timeout) {
+      if (h.tries < 2) heatSend(e);
+      else { delete HP[e]; P.toast('Urządzenie nie potwierdziło nowej temperatury – spróbuj jeszcze raz'); render(true); if (devState && devState.e === e) renderDev(); }
+    }
+    return false;
+  }
+  P.heatPending = function (e) { if (HP[e] && HP[e].sent) heatCheck(e); return HP[e] ? HP[e].v : null; };
+  function heatStep(b) { heatAdjust(b.getAttribute('data-he'), +b.getAttribute('data-hstep')); }
+  function heatAdjust(e, dir) {
+    var a = P.st(e) && P.st(e).attributes, goal = e.indexOf('input_number.') === 0;
+    if (!a || (!goal && a.temperature == null) || (goal && num(e) == null)) return;
+    var stp = (goal ? a.step : a.target_temp_step) || 0.5, cur = HP[e] ? HP[e].v : heatHaVal(e);
+    var v = Math.round((cur + dir * stp) * 10) / 10;
+    var mn = goal ? a.min : a.min_temp, mx = goal ? a.max : a.max_temp; if (mn != null) v = Math.max(mn, v); if (mx != null) v = Math.min(mx, v);
+    var h = HP[e] = HP[e] || {}; h.v = v; h.tries = 0; h.sent = 0;
+    clearTimeout(h.t); clearTimeout(h.w);
+    h.t = setTimeout(function () { heatSend(e); }, 900);
+    if (stack.length) render(true);
+    if (devState && devState.e === e) renderDev();
+  }
+
 
   // ---------- temperatura i wilgotność w pomieszczeniu ----------
   // Bierze tylko czujniki z urządzeń, które wyłącznie mierzą (lista z rejestru HA, odświeżana automatycznie),
@@ -725,7 +954,7 @@
   function closeScreen(all) {
     if (all) stack = []; else stack.pop();
     clearInterval(camTimer);
-    RE = null; AE = false;
+    RE = null; AE = false; HE = false;
     if (!stack.length) { $('scr').classList.add('hidden'); $('scr').innerHTML = ''; code = ''; return; }
     render(false, stack[stack.length - 1].scroll);
   }
@@ -861,6 +1090,8 @@
       var ab = t.closest('[data-aact]'); if (ab) { alarmAct(ab); return; }
       if (t.closest('[data-bname]')) return;
       var co = t.closest('[data-cam-open]'); if (co) return openCamera(co.getAttribute('data-cam-open'));
+      var hs = t.closest('[data-hstep]'); if (hs) { if (!hs.disabled) heatStep(hs); return; }
+      var hk = t.closest('[data-hact]'); if (hk) { if (!hk.disabled) heatAct(hk.getAttribute('data-hact'), hk.getAttribute('data-r')); return; }
       var dv = t.closest('[data-dev]'); if (dv) return openDevice(dv.getAttribute('data-dev'));
       var a = t.closest('[data-act]'); if (a) return act(a);
       if (el && wasTimer) {
@@ -990,7 +1221,7 @@
         if (sw) body += '<div class="dv-sw">' + sw + '</div>';
       }
     } else if (d === 'climate') {
-      var tg = attr(e, 'temperature'), ct = attr(e, 'current_temperature'), modes2 = attr(e, 'hvac_modes') || [];
+      var pend = P.heatPending ? P.heatPending(e) : null, tg = pend != null ? pend : attr(e, 'temperature'), ct = attr(e, 'current_temperature'), modes2 = attr(e, 'hvac_modes') || [];
       body += '<div class="dv-ic">' + svg('thermo') + '</div><div class="dv-big">' + (tg != null ? fmtNum(tg, 1) : '—') + '<small>°</small></div>' +
         '<div class="dv-sub">Teraz ' + (ct != null ? fmtNum(ct, 1) + '°' : '—') + ' · ' + esc(ACT[attr(e, 'hvac_action')] || HVAC[v] || v) + '</div>' +
         '<div class="dv-tr"><button data-dv="t-">−</button><button data-dv="t+">+</button></div>' +
@@ -1056,9 +1287,8 @@
       else if (k === 'rgb') { var c = b.getAttribute('data-c'), r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), bl = parseInt(c.slice(5, 7), 16); P.call('light', 'turn_on', { rgb_color: [r, g, bl] }, { entity_id: e }); }
       else if (k === 'ct') P.call('light', 'turn_on', { color_temp_kelvin: +b.getAttribute('data-k') }, { entity_id: e });
       else if (k === 't-' || k === 't+') {
-        var step = attr(e, 'target_temp_step') || 0.5, tg = (attr(e, 'temperature') || 20) + (k === 't+' ? step : -step);
-        tg = Math.max(attr(e, 'min_temp') || 5, Math.min(attr(e, 'max_temp') || 35, Math.round(tg * 10) / 10));
-        P.call('climate', 'set_temperature', { temperature: tg }, { entity_id: e });
+        // 0.9.68: ta sama ścieżka co − / + na karcie Ogrzewanie (oczekiwanie na potwierdzenie, ponowienie)
+        heatAdjust(e, k === 't+' ? 1 : -1);
       } else if (k === 'mode') P.call('climate', 'set_hvac_mode', { hvac_mode: b.getAttribute('data-m') }, { entity_id: e });
       else if (k === 'pp') P.call('media_player', 'media_play_pause', {}, { entity_id: e });
       else if (k === 'prev') P.call('media_player', 'media_previous_track', {}, { entity_id: e });
@@ -1094,10 +1324,10 @@
     }
     return null;
   }
-  var TILE_SCREEN = { rooms: 'home', lights: 'lights', contacts: 'contacts', batteries: 'batteries', alarm: 'alarm', updates: 'system', network: 'system', cameras: 'cameras' };
+  var TILE_SCREEN = { heating: 'heating', rooms: 'home', lights: 'lights', contacts: 'contacts', batteries: 'batteries', alarm: 'alarm', updates: 'system', network: 'system', cameras: 'cameras' };
   P.tileTap = function (c) {
     if (P.editing()) return false;
-    if (TILE_SCREEN[c.type]) { openScreen(TILE_SCREEN[c.type], c.type === 'alarm' ? { entity: c.entity } : {}); return true; }
+    if (TILE_SCREEN[c.type]) { openScreen(TILE_SCREEN[c.type], c.type === 'alarm' || c.type === 'heating' ? { entity: c.entity } : {}); return true; }
     var pg = pageFor(c); if (pg) { P.openPage(pg); return true; }
     return false;
   };
@@ -1113,6 +1343,7 @@
     lights: { n: 'Światła', ic: 'bulb', bg: 'linear-gradient(160deg,#ffe066,#ffc400)', go: function () { openScreen('lights'); } },
     contacts: { n: 'Drzwi i okna', ic: 'door', bg: 'linear-gradient(160deg,#5ee0c8,#20a58f)', go: function () { openScreen('contacts'); } },
     alarm: { n: 'Alarm', ic: 'shield', bg: 'linear-gradient(160deg,#ff6b61,#e0251b)', go: function () { openScreen('alarm'); } },
+    heating: { n: 'Ogrzewanie', ic: 'thermo', bg: 'linear-gradient(160deg,#ffb340,#ff5e3a)', go: function () { openScreen('heating'); } },
     batteries: { n: 'Baterie', ic: 'battery', bg: 'linear-gradient(160deg,#6be37f,#22b43c)', go: function () { openScreen('batteries'); } },
     system: { n: 'System', ic: 'update', bg: 'linear-gradient(160deg,#8e8e93,#48484a)', go: function () { openScreen('system'); } },
     energia: { n: 'Energia', ic: 'gauge', bg: 'linear-gradient(160deg,#ffd60a,#ff9f0a)', page: 'energia' },

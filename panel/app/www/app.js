@@ -178,6 +178,39 @@
     tap: function (c) { if (PANEL.openDevice) PANEL.openDevice(c.entity); else moreInfo(c.entity); }
   };
 
+  // 0.9.56: kafel Ogrzewanie – główny termostat + głowice; dotknięcie otwiera ekran Ogrzewanie (pomieszczenia)
+  function heatHeads() { var r = window.PANEL && PANEL.reg ? PANEL.reg() : null; return (r && r.trv) || []; }
+  // średnia temperatura z czujników pomieszczeń w całym domu (te same czujniki co na ekranie Dom, bez ukrytych i bez głowic)
+  function houseTemps() {
+    var r = window.PANEL && PANEL.reg ? PANEL.reg() : null; if (!r || !r.csens) return [];
+    var hid = (layout && layout.climate && layout.climate.hidden) || {};
+    var off = PANEL.heatAvgOff ? PANEL.heatAvgOff() : [];
+    return r.csens.filter(function (e) {
+      return r.ent[e] && off.indexOf(r.ent[e]) < 0 && !r.skip[e] && !hid[(r.csdev || {})[e]] && attr(e, 'device_class') === 'temperature' && !/device_temp|chip_temp|battery_temp|network_temp|cpu/.test(e) && num(e) != null;
+    });
+  }
+  T.heating = {
+    std: true,
+    deps: function (c) { return [c.entity].concat(heatHeads(), PANEL.heatList ? PANEL.heatList(c.entity).shown : [], houseTemps()); },
+    cls: function (c) { return attr(c.entity, 'hvac_action') === 'heating' || heatHeads().some(function (e) { return attr(e, 'hvac_action') === 'heating'; }) ? 'on' : ''; },
+    render: function (c) {
+      var hl = PANEL.heatList ? PANEL.heatList(c.entity).shown : [c.entity].concat(heatHeads());
+      var heads = hl.filter(function (e) { return S[e] && e !== c.entity; });
+      var on = heads.filter(function (e) { return attr(e, 'hvac_action') === 'heating'; }).length + (attr(c.entity, 'hvac_action') === 'heating' ? 1 : 0);
+      var ts = houseTemps(), sum = 0; ts.forEach(function (e) { sum += num(e); });
+      var avg = ts.length ? sum / ts.length : null;
+      var col = on ? '#ff5e3a' : '#ff8a5c';
+      // 0.9.67: krótka informacja, w których pomieszczeniach teraz grzeje
+      var hr = PANEL.heatRooms ? PANEL.heatRooms(c.entity) : [];
+      var sub = hr.length ? 'Grzeje: ' + hr.slice(0, 2).join(', ') + (hr.length > 2 ? ' +' + (hr.length - 2) : '') : 'Nic nie grzeje';
+      return '<div class="h"><span class="ttl">' + esc(c.name || (EN ? 'Heating' : 'Ogrzewanie')) + '</span></div>' +
+        // 0.9.65: kocioł grzeje (Nest grzeje) → grzejnik na kaflu pulsuje
+        '<div class="ring' + (attr(c.entity, 'hvac_action') === 'heating' ? ' hpulse' : '') + '" style="--hc:' + col + ';background:' + col + '40;border:2.5px solid ' + col + ';box-shadow:0 0 16px ' + col + '88">' + FI('radiator', col) + '</div>' +
+        '<div><div class="big">' + (avg == null ? '–' : pl(avg, 1) + '°') + '<span class="havgl"> średnio</span></div><div class="small' + (hr.length ? ' hrooms' : '') + '">' + esc(sub) + '</div></div>';
+    },
+    tap: function (c) { if (PANEL.openScreen) PANEL.openScreen('heating', { entity: c.entity }); }
+  };
+
   // przycinanie przezroczystych marginesów zdjęć aut (np. zdjęcie BMW z integracji ma duże puste brzegi)
   var TRIM = {};
   var TRIMA = {}; // proporcje przyciętych zdjęć aut (szer./wys.)
@@ -1381,6 +1414,7 @@
       fields: [['items', 'Elementy', 'items', [['entity', 'Encja', 'entity', DEV_DOMAINS], ['name', 'Nazwa', 'text'], ['sub', 'Podpis (np. pokój)', 'text'], ['icon', 'Ikona', 'select', ICONS]]], ['columns', 'Kolumny w kaflu', 'number']] },
     clock_weather: { label: 'Zegar i pogoda', def: { w: 2, h: 1, sun: 'sun.sun' }, fields: [['weather', 'Pogoda', 'entity', ['weather']], ['sun', 'Słońce', 'entity', ['sun']], ['mode', 'Pokaż', 'select', ['|Zegar i pogoda', 'weather|Tylko pogoda']]] },
     analog_clock: { label: 'Zegar analogowy', def: { w: 1, h: 1 }, fields: [] },
+    heating: { label: 'Ogrzewanie', desc: 'Termostat i głowice na grzejnikach, pogrupowane po pomieszczeniach', def: { w: 1, h: 1 }, fields: [['entity', 'Główny termostat', 'entity', ['climate']], ['name', 'Nazwa', 'text']] },
     thermostat: { label: 'Termostat', def: { w: 1, h: 1, step: 0.5 }, fields: [['entity', 'Termostat', 'entity', ['climate']], ['name', 'Nazwa', 'text'], ['room', 'Pomieszczenie', 'text'], ['step', 'Krok (°)', 'number']] },
     camera: { label: 'Kamera', def: { w: 1, h: 1, refresh: 2 }, fields: [['entity', 'Kamera', 'entity', ['camera']], ['name', 'Nazwa', 'text'], ['refresh', 'Odświeżanie (s)', 'number']] },
     alarm: { label: 'Alarm', def: { w: 1, h: 1, name: 'Alarm' }, fields: [['entity', 'Alarm', 'entity', ['alarm_control_panel']], ['name', 'Nazwa', 'text']] },

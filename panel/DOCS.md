@@ -14,6 +14,7 @@
 - **Touch editing**: long-press a tile to move, resize, rename, change the icon (grid, 7000+ Material Design icons, emoji or your own image), icon size, bottom text and alignment.
 - **Mini apps**: Music (Music Assistant: library, search, playback), Clock (world clock, alarms, timers), Reminders (to-do lists), Weather.
 - **Wall tablet extras**: night clock, clock screensaver, full-screen doorbell with chime, kiosk mode (hides the HA sidebar), vivid colours for cheaper screens, gesture tutorial.
+- **Heating**: a tile with the house average temperature, a pulsing radiator while the boiler heats and the rooms heating right now; a screen with the thermostat, every radiator valve grouped by room, room temperatures from room sensors and optional day/night temperatures per room.
 - **Pages**: Energy (e.g. Octopus), cars (range, charging, tyres, OpenStreetMap), empty pages for your own tiles.
 - Works on tablets, phones and desktops, and adapts to any screen size.
 
@@ -33,6 +34,13 @@ Panel builds a starting layout from your Home Assistant. It adds weather, up to 
 
 The layout is stored in `addon_configs/<slug>_panel/layout.json` and shared by all screens. Display settings (language, screensaver, colours, kiosk) are per device.
 
+### Heating
+The **Heating** tile (add it with ⚙ → tile type **Ogrzewanie**, or swap your Thermostat tile for it) opens a screen with your main thermostat and every radiator valve, grouped by room.
+- **Valves** are found automatically: a `climate` entity whose device has valve, calibration or open-window entities, or whose name contains “radiator”, “TRV” or “grzejnik”. Assign valves and room temperature sensors to areas in Home Assistant.
+- **Room temperature** comes from the room's own sensors (devices that only measure), not from the valve.
+- **Day / night temperatures (optional):** create `input_number` helpers named `ogrzewanie_cel_<room>` (day) and `ogrzewanie_noc_<room>` (night), assign each to its area, and a `schedule` helper `ogrzewanie_dzien` that is on during the day. The room then shows **Day** and **Night** tiles. Panel only changes the helpers – add an automation in Home Assistant that sets the room's valves to the day or night value when the schedule or a helper changes.
+- **Heating now:** a room counts as heating when its temperature is 0.3° below the valve's setpoint (or, without a room sensor, when the valve reports heating). The radiator on the tile pulses while the main thermostat reports heating.
+
 ### Requirements
 - Home Assistant OS or Supervised (Apps).
 - Optional: Music Assistant (Music app), a calendar integration (bins), Local To-do (Reminders).
@@ -50,6 +58,7 @@ The layout is stored in `addon_configs/<slug>_panel/layout.json` and shared by a
 - **Edycja dotykiem**: przytrzymaj kafel, żeby przestawiać, zmieniać rozmiar, nazwę, ikonę (siatka, ponad 7000 ikon Material Design, emoji albo własny obrazek), wielkość ikony, dolny napis i wyrównanie.
 - **Mini-aplikacje**: Muzyka (Music Assistant: biblioteka, wyszukiwanie, sterowanie), Zegar (zegar światowy, budziki, minutniki), Przypomnienia (listy zadań), Pogoda.
 - **Tablet ścienny**: zegar nocny, wygaszacz z zegarem, dzwonek na cały ekran (z dźwiękiem), tryb kiosku (ukrywa pasek boczny HA), żywsze kolory dla tanich ekranów, samouczek gestów.
+- **Ogrzewanie**: kafel ze średnią temperaturą w domu, pulsującym kaloryferem, gdy kocioł grzeje, i pomieszczeniami, w których teraz grzeje; ekran z termostatem, wszystkimi głowicami pogrupowanymi po pomieszczeniach, temperaturą z czujników w pokojach i opcjonalną temperaturą dzienną i nocną dla każdego pomieszczenia.
 - **Podstrony**: Energia (np. Octopus), samochody (zasięg, ładowanie, opony, mapa OpenStreetMap), puste strony do własnych kafli.
 - Działa na tablecie, telefonie i komputerze, układ sam dopasowuje się do ekranu.
 
@@ -68,6 +77,13 @@ Panel sam dobiera układ do Twojego Home Assistanta: dodaje pogodę, osoby (do t
 - **Przesuń od dołu w górę**: menu aplikacji i **Ustawienia** (język, kolory, tryb kiosku, wygaszacz i zegar nocny, dzwonek).
 
 Układ zapisuje się w `addon_configs/<slug>_panel/layout.json` i jest wspólny dla wszystkich ekranów. Ustawienia wyświetlania (język, wygaszacz, kolory, kiosk) są osobne dla każdego urządzenia.
+
+### Ogrzewanie
+Kafel **Ogrzewanie** (dodasz go przez ⚙ → rodzaj kafla **Ogrzewanie** albo zamienisz na niego kafel Termostat) otwiera ekran z głównym termostatem i wszystkimi głowicami na grzejnikach, pogrupowanymi po pomieszczeniach.
+- **Głowice** wykrywane są same: encja `climate`, której urządzenie ma encje zaworu, kalibracji albo otwartego okna, albo której nazwa zawiera „grzejnik”, „radiator” lub „TRV”. Przypisz głowice i czujniki temperatury do obszarów w Home Assistant.
+- **Temperatura w pokoju** pochodzi z czujników pomieszczenia (urządzeń, które tylko mierzą), a nie z głowicy.
+- **Temperatura dzienna i nocna (opcjonalnie):** utwórz pomocniki `input_number` o nazwach `ogrzewanie_cel_<pokój>` (dzień) i `ogrzewanie_noc_<pokój>` (noc), przypisz każdy do jego obszaru, oraz pomocnik `schedule` o nazwie `ogrzewanie_dzien`, włączony w dzień. Pomieszczenie dostanie wtedy kafle **Dzień** i **Noc**. Panel zmienia tylko pomocniki – dodaj w Home Assistant automatyzację, która przy zmianie harmonogramu albo pomocnika ustawia głowice w pomieszczeniu na wartość dzienną lub nocną.
+- **Gdzie teraz grzeje:** pomieszczenie grzeje, gdy jego temperatura jest o 0,3° niższa od nastawy głowicy (a bez czujnika w pokoju – gdy głowica zgłasza grzanie). Kaloryfer na kaflu pulsuje, gdy główny termostat zgłasza grzanie.
 
 ### Wymagania
 - Home Assistant OS lub Supervised (Apps).

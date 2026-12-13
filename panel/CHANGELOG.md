@@ -9,6 +9,21 @@ Każda wersja opisuje, co nowego wnosi (**Nowe**), co się zmieniło (**Zmiany**
 
 ## English
 
+### 1.1.0 – 2026-12-13
+**Added**
+- **Heating** tile and screen (in Polish: **Ogrzewanie**). The tile shows the average temperature of the house from the room sensors, a radiator icon that pulses while the boiler is heating, and the rooms that are heating right now. Tapping it opens the Heating screen.
+- Heating screen: the main thermostat as a separate tile at the top, then every room with radiator valves (TRVs): the valves with − / +, and the room temperature from the room's own sensors (average, with humidity). A room that is heating right now has its name pulsing red.
+- Radiator valves are found automatically: any `climate` entity whose device has valve, calibration or open-window entities, or whose name contains “radiator”, “TRV” or “grzejnik”. A new valve shows up on its own in its room.
+- Day and night temperatures per room (optional): if a room has `input_number.ogrzewanie_cel_*` (day) and `input_number.ogrzewanie_noc_*` (night) helpers assigned to it, the room gets **Day** and **Night** tiles with − / +. The active period comes from `schedule.ogrzewanie_dzien` and is marked “now”. Panel only sets the helpers – an automation in Home Assistant applies them to the valves (see the README).
+- Edit mode on the Heating screen: hide or show valves, the thermostat, temperature tiles and room sensors, reorder rooms, add any `climate` entity, choose which rooms count towards the house average (an attic is left out by default) and reset everything.
+- The Heating screen is also available in the app menu.
+
+**Changed**
+- The screen is laid out for every size: 4 columns on a landscape tablet, 3 on a portrait tablet, 2 on a phone (with a compact main thermostat).
+
+**Fixed**
+- A temperature changed with − / + stays on the card and in the device window until Home Assistant confirms exactly that value, so the number no longer jumps back to an older reading from a battery valve. Quick taps are combined into one change, a change that isn't confirmed within 20 s is sent once more, and a message appears if it still fails. − / + in the device window works the same way.
+
 ### 1.0.17 – 2026-11-29
 **Added**
 - Lights screen: a **Turn all on** button (asks to confirm), next to **Turn all off**.
@@ -135,6 +150,21 @@ Każda wersja opisuje, co nowego wnosi (**Nowe**), co się zmieniło (**Zmiany**
 ---
 
 ## Polski
+
+### 1.1.0 – 13.12.2026
+**Nowe**
+- Kafel i ekran **Ogrzewanie** (po angielsku **Heating**). Kafel pokazuje średnią temperaturę w domu z czujników w pomieszczeniach, kaloryfer, który pulsuje, gdy kocioł grzeje, oraz pomieszczenia, w których teraz grzeje. Dotknięcie otwiera ekran Ogrzewanie.
+- Ekran Ogrzewanie: główny termostat jako osobny kafel na górze, a pod nim każde pomieszczenie z głowicami na grzejnikach: głowice z − / + i temperatura w pokoju z jego własnych czujników (średnia, z wilgotnością). Pomieszczenie, w którym teraz grzeje, ma pulsującą na czerwono nazwę.
+- Głowice wykrywane są same: każda encja `climate`, której urządzenie ma encje zaworu, kalibracji albo otwartego okna, albo której nazwa zawiera „grzejnik”, „radiator” lub „TRV”. Nowa głowica pojawia się sama w swoim pomieszczeniu.
+- Temperatura dzienna i nocna dla pomieszczenia (opcjonalnie): jeśli pomieszczenie ma przypisane pomocniki `input_number.ogrzewanie_cel_*` (dzień) i `input_number.ogrzewanie_noc_*` (noc), dostaje kafle **Dzień** i **Noc** z − / +. Aktywną porę wyznacza `schedule.ogrzewanie_dzien` i jest oznaczona „teraz”. Panel ustawia tylko pomocniki – na głowice przenosi je automatyzacja w Home Assistant (opis w README).
+- Tryb edycji na ekranie Ogrzewanie: ukrywanie i pokazywanie głowic, termostatu, kafli temperatury i czujników, kolejność pomieszczeń, dodawanie dowolnej encji `climate`, wybór pomieszczeń liczonych do średniej w domu (strych domyślnie pominięty) i przywracanie ustawień.
+- Ekran Ogrzewanie jest też w menu aplikacji.
+
+**Zmiany**
+- Ekran dopasowuje się do urządzenia: 4 kolumny na tablecie w poziomie, 3 na tablecie w pionie, 2 na telefonie (z kompaktowym głównym termostatem).
+
+**Poprawki**
+- Temperatura zmieniona przyciskami − / + zostaje na karcie i w oknie urządzenia, aż Home Assistant potwierdzi dokładnie tę wartość, więc liczba nie wraca już do starszego odczytu z głowicy na baterie. Szybkie kliknięcia składają się w jedną zmianę, niepotwierdzona po 20 s jest wysyłana jeszcze raz, a gdy i to nie pomoże, pojawia się komunikat. − / + w oknie urządzenia działa tak samo.
 
 ### 1.0.17 – 29.11.2026
 **Nowe**
