@@ -924,7 +924,7 @@
   function openPop(render, opt) {
     opt = opt || {};
     if (popup && popup.opt.onClose) popup.opt.onClose();
-    popup = { render: render, opt: opt };
+    popup = { render: render, opt: opt }; popDown = false;
     $('sheet').className = 'sheet' + (opt.wide ? ' wide' : '') + (opt.cls ? ' ' + opt.cls : '');
     $('sheet').innerHTML = render();
     $('pop').classList.remove('hidden');
@@ -935,7 +935,12 @@
     if (popup && popup.opt.onClose) popup.opt.onClose();
     popup = null; $('pop').classList.add('hidden'); $('sheet').innerHTML = '';
   }
+  // 1.1.1: okno otwiera się przy puszczeniu palca (pointerup), a przeglądarka wysyła potem jeszcze „click” z tego samego
+  // dotknięcia – trafiał w tło okna i od razu je zamykał. Liczą się tylko kliknięcia zaczęte już przy otwartym oknie.
+  var popDown = false;
+  $('pop').addEventListener('pointerdown', function () { popDown = true; }, true);
   $('pop').addEventListener('click', function (ev) {
+    if (!popDown && ev.detail) return;
     if (ev.target === $('pop') || ev.target.closest('[data-close]')) return closePop();
     var a = ev.target.closest('[data-pact]');
     if (a && popup && popup.opt.acts) {
@@ -1633,7 +1638,7 @@
   var BGN = { turkus: 'Turkus', pomarancz: 'Pomarańcz', niebo: 'Niebo', fiolet: 'Fiolet', zielen: 'Zieleń', grafit: 'Grafit', noc: 'Noc' };
 
   // ---------- Ustawienia (0.6): dwie kolumny jak w Rehome ----------
-  var VERSION = '1.0.17';
+  var VERSION = '1.1.1';
   var SET = { cat: 'ha', q: '' };
   var SET_CATS = [
     [['ha', 'Home Assistant', '#ff9f0a', 'home']],

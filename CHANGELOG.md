@@ -9,6 +9,10 @@ Każda wersja opisuje, co nowego wnosi (**Nowe**), co się zmieniło (**Zmiany**
 
 ## English
 
+### 1.1.1 – 2026-12-22
+**Fixed**
+- Pop-ups opened from a tile (e.g. a person) no longer close right away on touch screens. The tap that opened the pop-up was also counted as a tap outside it.
+
 ### 1.1.0 – 2026-12-13
 **Added**
 - **Heating** tile and screen (in Polish: **Ogrzewanie**). The tile shows the average temperature of the house from the room sensors, a radiator icon that pulses while the boiler is heating, and the rooms that are heating right now. Tapping it opens the Heating screen.
@@ -150,6 +154,10 @@ Każda wersja opisuje, co nowego wnosi (**Nowe**), co się zmieniło (**Zmiany**
 ---
 
 ## Polski
+
+### 1.1.1 – 22.12.2026
+**Poprawki**
+- Okna otwierane z kafla (np. osoby) nie zamykają się już od razu na ekranach dotykowych. Dotknięcie, które otwierało okno, było liczone także jako stuknięcie obok niego.
 
 ### 1.1.0 – 13.12.2026
 **Nowe**
