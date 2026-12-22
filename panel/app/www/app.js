@@ -1638,7 +1638,7 @@
   var BGN = { turkus: 'Turkus', pomarancz: 'Pomarańcz', niebo: 'Niebo', fiolet: 'Fiolet', zielen: 'Zieleń', grafit: 'Grafit', noc: 'Noc' };
 
   // ---------- Ustawienia (0.6): dwie kolumny jak w Rehome ----------
-  var VERSION = '1.1.1';
+  var VERSION = '1.1.2';
   var SET = { cat: 'ha', q: '' };
   var SET_CATS = [
     [['ha', 'Home Assistant', '#ff9f0a', 'home']],
@@ -1889,9 +1889,21 @@
   window.addEventListener('resize', function () { clearTimeout(window.__rz); window.__rz = setTimeout(build, 250); });
 
   // ---------- połączenie ----------
+  // krótkie zerwania (uśpiony komputer, przełączona karta, mrugnięcie Wi-Fi) naprawiają się same w kilka sekund,
+  // więc czerwony pasek pokazujemy dopiero po 10 s bez połączenia na widocznym ekranie
+  var downT = null, revive = null;
+  function armDown() {
+    var t0 = Date.now();
+    downT = setTimeout(function () {
+      if (document.hidden || Date.now() - t0 > 15000) return armDown(); // ekran ukryty albo komputer spał – licz od nowa
+      downT = null; var el = $('status'); el.textContent = 'Brak połączenia z Home Assistant'; el.classList.remove('hidden');
+    }, 10000);
+  }
   function connect() {
-    var es = new EventSource('api/events'), last = Date.now();
-    var setStatus = function (ok, txt) { var el = $('status'); el.textContent = txt || 'Brak połączenia z Home Assistant'; el.classList.toggle('hidden', ok); };
+    var es = new EventSource('api/events'), last = Date.now(), dead = false;
+    var restart = function (ms) { if (dead) return; dead = true; clearInterval(guard); es.close(); setTimeout(connect, ms); };
+    revive = function () { if (Date.now() - last > 45000) restart(0); };
+    var setStatus = function (ok, txt) { clearTimeout(downT); downT = null; var el = $('status'); el.textContent = txt || 'Brak połączenia z Home Assistant'; el.classList.toggle('hidden', ok); };
     es.addEventListener('snapshot', function (e) { last = Date.now(); S = JSON.parse(e.data); setStatus(true); all = true; schedule(); if (PANEL.hook) PANEL.hook(null); });
     es.addEventListener('registry', function () { if (PANEL.loadRegistry) PANEL.loadRegistry(); });
     es.addEventListener('state', function (e) { last = Date.now(); var d = JSON.parse(e.data); if (d.s) S[d.id] = d.s; else delete S[d.id]; onState(d.id); });
@@ -1908,8 +1920,12 @@
         location.reload();
       }).catch(function () { /* stary serwer */ });
     };
-    es.onerror = function () { setStatus(false); };
-    var guard = setInterval(function () { if (Date.now() - last > 60000) { clearInterval(guard); es.close(); connect(); } }, 10000);
+    es.onerror = function () {
+      if (!downT && $('status').classList.contains('hidden')) armDown();
+      // po błędzie HTTP (np. wygasła sesja ingress) przeglądarka sama już nie ponawia – ponawiamy po 3 s zamiast czekać minutę
+      if (es.readyState === 2) restart(3000);
+    };
+    var guard = setInterval(function () { if (Date.now() - last > 60000) restart(0); }, 10000);
   }
   function loadLayout() {
     return api('layout').then(function (l) { layout = normalize(l); if (!layout.views.length) layout.views.push({ id: 'v0', title: 'Dom', columns: 5, tiles: [] }); applyDisplay(); build(); })
@@ -1929,5 +1945,5 @@
     DSH: DSH, LOC: LOC, mark: mark, mobileBat: mobileBat, redraw: function () { all = true; schedule(); }
   };
   loadLayout().then(connect);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { all = true; schedule(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { all = true; schedule(); if (revive) revive(); } });
 })();

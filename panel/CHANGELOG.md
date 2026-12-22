@@ -9,6 +9,13 @@ Każda wersja opisuje, co nowego wnosi (**Nowe**), co się zmieniło (**Zmiany**
 
 ## English
 
+### 1.1.2 – 2026-12-22
+**Changed**
+- The red “no connection” bar now appears only after about 10 seconds without a connection. Short drops (a sleeping computer, a brief Wi-Fi hiccup) recover on their own without a message.
+
+**Fixed**
+- After the Home Assistant session expired, Panel waited about a minute before reconnecting. It now retries every 3 seconds, and reconnects at once when you return to the page after the connection has gone silent.
+
 ### 1.1.1 – 2026-12-22
 **Fixed**
 - Pop-ups opened from a tile (e.g. a person) no longer close right away on touch screens. The tap that opened the pop-up was also counted as a tap outside it.
@@ -154,6 +161,13 @@ Każda wersja opisuje, co nowego wnosi (**Nowe**), co się zmieniło (**Zmiany**
 ---
 
 ## Polski
+
+### 1.1.2 – 22.12.2026
+**Zmiany**
+- Czerwony pasek o braku połączenia pojawia się dopiero po około 10 sekundach bez połączenia. Krótkie zerwania (uśpiony komputer, chwilowy zanik Wi-Fi) naprawiają się same, bez komunikatu.
+
+**Poprawki**
+- Po wygaśnięciu sesji Home Assistant Panel czekał około minuty z ponownym połączeniem. Teraz ponawia próbę co 3 sekundy, a po powrocie na stronę łączy się od razu, jeśli połączenie w tym czasie ucichło.
 
 ### 1.1.1 – 22.12.2026
 **Poprawki**
